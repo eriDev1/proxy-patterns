@@ -1,18 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { cacheApi } from './cacheApi'
-import { queryKeys } from './queryKeys'
+import { cacheApi, cacheKeys } from './api'
 import type { CacheSettings } from './types'
 
-const LIVE_REFRESH_MS = 1000
-
-const liveOptions = {
-  refetchInterval: LIVE_REFRESH_MS,
-  staleTime: 0,
-} as const
+const liveOptions = { refetchInterval: 1000, staleTime: 0 } as const
 
 export function useCacheOverview() {
   return useQuery({
-    queryKey: queryKeys.cacheOverview,
+    queryKey: cacheKeys.overview,
     queryFn: cacheApi.overview,
     ...liveOptions,
   })
@@ -20,7 +14,7 @@ export function useCacheOverview() {
 
 export function useCacheEvents() {
   return useQuery({
-    queryKey: queryKeys.cacheEvents,
+    queryKey: cacheKeys.events,
     queryFn: () => cacheApi.events(),
     ...liveOptions,
   })
@@ -28,7 +22,7 @@ export function useCacheEvents() {
 
 export function useCacheEntries() {
   return useQuery({
-    queryKey: queryKeys.cacheEntries,
+    queryKey: cacheKeys.entries,
     queryFn: cacheApi.entries,
     ...liveOptions,
   })
@@ -37,19 +31,14 @@ export function useCacheEntries() {
 export function useCacheActions() {
   const queryClient = useQueryClient()
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.cache })
+    queryClient.invalidateQueries({ queryKey: cacheKeys.all })
 
   const updateSettings = useMutation({
     mutationFn: (patch: Partial<CacheSettings>) =>
       cacheApi.updateSettings(patch),
     onSuccess: refresh,
   })
-
-  const clear = useMutation({
-    mutationFn: (source?: string) => cacheApi.clear(source),
-    onSuccess: refresh,
-  })
-
+  const clear = useMutation({ mutationFn: cacheApi.clear, onSuccess: refresh })
   const resetStats = useMutation({
     mutationFn: cacheApi.resetStats,
     onSuccess: refresh,

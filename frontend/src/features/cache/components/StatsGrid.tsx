@@ -1,6 +1,6 @@
-import { StatCard } from '#/components/ui/StatCard'
+import { StatCard } from '#/ui/StatCard'
 import { formatMs, formatPercent } from '#/lib/format'
-import type { CacheStats } from '#/lib/types'
+import type { CacheStats } from '#/features/cache/types'
 
 interface StatsGridProps {
   stats?: CacheStats

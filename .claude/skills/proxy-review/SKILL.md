@@ -1,7 +1,7 @@
 ---
 name: proxy-review
 version: 1.0.0
-description: "Use when you review a diff in this repo before committing. Checks the Caching Proxy invariants (transparency, interface parity, DI through app.ts, no comments, tests) and reports findings in a fixed format. (proxy-patterns)"
+description: "Use when you review a diff in this repo before committing. Checks the Caching Proxy invariants (transparency, interface parity, DI through main.ts, no comments, tests) and reports findings in a fixed format. (proxy-patterns)"
 allowed-tools:
   - Bash
   - Read
@@ -24,14 +24,14 @@ Run `git diff HEAD --stat` and `git diff HEAD`. If both are empty, print `Nothin
 Check each invariant against the diff. Verify every `path:line` on disk before reporting it.
 
 1. **Transparency.** `CacheProxy` implements `IDataFetcher<TQuery, TResult>` and returns exactly what the real fetcher returns, with no wrapper objects and no extra fields. Errors propagate unchanged and are never cached.
-2. **Interface parity.** Every RealSubject and Proxy implements the same interface. Use cases depend on `IDataFetcher` or `ICacheInvalidator`, never on `CacheProxy` or `InMemoryCacheStore` directly.
-3. **Composition root.** `new` for infrastructure happens only in `backend/src/app.ts` or `backend/src/cache/createCacheProxy.ts`. No service locators and no singletons except the Supabase client.
+2. **Interface parity.** Every RealSubject and Proxy implements the same interface. Routes and `CatalogEditor` depend on `IDataFetcher`, `IManagedCache` or `ICacheInvalidator`, never on `CacheProxy` or `InMemoryCacheStore` directly.
+3. **Composition root.** `new` for infrastructure happens only in `backend/src/main.ts`. No service locators, no module-level singletons. `backend/src/proxy/` must never import from `catalog/` or `http/`.
 4. **Observer purity.** `CacheProxy` emits events only through `ICacheObserver`. Logging, stats, and history stay in observers, and no `console.log` appears in the proxy.
-5. **Invalidation.** Every new write path for a cached source goes through an `Invalidating*Repository`.
+5. **Invalidation.** Every write to cached data goes through `CatalogEditor` (or an equivalent class) that calls `invalidate()` after a successful write.
 6. **Time.** Cache code reads time only via `IClock`, never `Date.now()` directly, so the tests stay deterministic.
 7. **No comments.** The repo forbids code comments. Flag any `//` or `/* */` in `.ts` or `.tsx` (except `routeTree.gen.ts` and URLs).
-8. **Tests.** A behaviour change in `backend/src/cache/**` needs a matching test in `backend/test/`. Run `cd backend && npm test` and report the result.
-9. **Frontend.** New UI uses the primitives in `frontend/src/components/ui/` and the zinc palette. Run `cd frontend && npx tsc --noEmit && npx eslint src`.
+8. **Tests.** A behaviour change in `backend/src/proxy/**` or `backend/src/catalog/**` needs a matching test in the mirrored `backend/test/` folder. Run `cd backend && npm test` and report the result.
+9. **Frontend.** New UI uses the primitives in `frontend/src/ui/`, lives in the right `frontend/src/features/*` folder, and uses the zinc palette. Run `cd frontend && npx tsc --noEmit && npx eslint src`.
 
 ## Step 2: Report
 

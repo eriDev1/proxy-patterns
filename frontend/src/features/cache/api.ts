@@ -1,4 +1,4 @@
-import { api } from './api'
+import { http } from '#/lib/http'
 import type {
   CacheEntry,
   CacheEvent,
@@ -6,14 +6,20 @@ import type {
   CacheSettings,
 } from './types'
 
+export const cacheKeys = {
+  all: ['cache'] as const,
+  overview: ['cache', 'overview'] as const,
+  events: ['cache', 'events'] as const,
+  entries: ['cache', 'entries'] as const,
+}
+
 export const cacheApi = {
-  overview: () => api.get<CacheOverview>('/cache'),
+  overview: () => http.get<CacheOverview>('/cache'),
   events: (afterId = 0) =>
-    api.get<CacheEvent[]>(`/cache/events?after=${afterId}`),
-  entries: () => api.get<CacheEntry[]>('/cache/entries'),
+    http.get<CacheEvent[]>(`/cache/events?after=${afterId}`),
+  entries: () => http.get<CacheEntry[]>('/cache/entries'),
   updateSettings: (patch: Partial<CacheSettings>) =>
-    api.put<CacheSettings>('/cache/settings', patch),
-  clear: (source?: string) =>
-    api.delete<void>(source ? `/cache/${source}` : '/cache'),
-  resetStats: () => api.delete<void>('/cache/stats'),
+    http.put<CacheSettings>('/cache/settings', patch),
+  clear: () => http.delete<void>('/cache'),
+  resetStats: () => http.delete<void>('/cache/stats'),
 }

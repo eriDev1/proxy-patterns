@@ -1,30 +1,28 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Gauge } from 'lucide-react'
-import { Card } from '#/components/ui/Card'
-import { Button } from '#/components/ui/Button'
-import { ErrorMessage } from '#/components/ui/ErrorMessage'
-import { PageHeader } from '#/components/ui/PageHeader'
-import { EntriesList } from '#/components/cache/EntriesList'
-import { EventFeed } from '#/components/cache/EventFeed'
-import { LatencyChart } from '#/components/cache/LatencyChart'
-import { ProxyFlow } from '#/components/cache/ProxyFlow'
-import { QueryPlayground } from '#/components/cache/QueryPlayground'
-import { SettingsPanel } from '#/components/cache/SettingsPanel'
-import { StatsGrid } from '#/components/cache/StatsGrid'
+import { EntriesList } from '#/features/cache/components/EntriesList'
+import { EventFeed } from '#/features/cache/components/EventFeed'
+import { LatencyChart } from '#/features/cache/components/LatencyChart'
+import { ProxyFlow } from '#/features/cache/components/ProxyFlow'
+import { QueryPlayground } from '#/features/cache/components/QueryPlayground'
+import { SettingsPanel } from '#/features/cache/components/SettingsPanel'
+import { StatsGrid } from '#/features/cache/components/StatsGrid'
 import {
   useCacheEntries,
   useCacheEvents,
   useCacheOverview,
-} from '#/lib/useCacheData'
-import { primaryOutcome, usePlayground } from '#/lib/usePlayground'
-import { useSessionQuery } from '#/lib/sessionQuery'
+} from '#/features/cache/hooks'
+import { primaryOutcome, usePlayground } from '#/features/cache/usePlayground'
+import { Button } from '#/ui/Button'
+import { Card } from '#/ui/Card'
+import { ErrorMessage } from '#/ui/ErrorMessage'
+import { PageHeader } from '#/ui/PageHeader'
 
-export const Route = createFileRoute('/_authenticated/cache')({
+export const Route = createFileRoute('/')({
   component: CacheLabPage,
 })
 
 function CacheLabPage() {
-  const { role } = useSessionQuery()
   const overview = useCacheOverview()
   const events = useCacheEvents()
   const entries = useCacheEntries()
@@ -41,9 +39,9 @@ function CacheLabPage() {
         description="A CacheProxy in front of a deliberately slow DataFetcher. Same interface, very different speed."
       />
 
-      <ErrorMessage message={overview.error?.message} />
-
       <div className="space-y-4">
+        <ErrorMessage message={overview.error?.message} />
+
         <Card
           title="Request path"
           description="What happened to the most recent request"
@@ -103,8 +101,6 @@ function CacheLabPage() {
               <SettingsPanel
                 key={`${settings.ttlMs}-${settings.latencyMs}-${settings.maxEntries}`}
                 settings={settings}
-                sources={overview.data?.sources ?? []}
-                editable={role === 'staff'}
               />
             )}
           </Card>

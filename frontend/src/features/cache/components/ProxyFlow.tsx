@@ -1,6 +1,6 @@
 import { ArrowRight, Database, Monitor, ShieldCheck } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { PlaygroundOutcome } from '#/lib/usePlayground'
+import type { PlaygroundOutcome } from '#/features/cache/usePlayground'
 import { formatMs } from '#/lib/format'
 
 interface ProxyFlowProps {

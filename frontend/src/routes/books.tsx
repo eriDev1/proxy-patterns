@@ -1,184 +1,52 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
-import type { ColumnDef, PaginationState } from '@tanstack/react-table'
-import { BookOpen, Pencil, Plus, Search, Timer, Trash2 } from 'lucide-react'
-import { api } from '#/lib/api'
-import { booksPath } from '#/lib/booksPath'
+import { useState } from 'react'
+import { BookOpen, Plus, Search, Timer } from 'lucide-react'
+import { AddBookForm } from '#/features/books/components/AddBookForm'
+import { BookTable } from '#/features/books/components/BookTable'
+import { Pagination } from '#/features/books/components/Pagination'
+import { useBookMutations, useBookPage } from '#/features/books/hooks'
+import type { Book } from '#/features/books/types'
 import { formatMs } from '#/lib/format'
-import { timed } from '#/lib/timed'
-import { queryKeys } from '#/lib/queryKeys'
-import { useSessionQuery } from '#/lib/sessionQuery'
-import type { Book, PaginatedResponse } from '#/lib/types'
-import { DataTable } from '#/components/DataTable'
-import { Modal } from '#/components/Modal'
-import { ConfirmDialog } from '#/components/ConfirmDialog'
-import { BookForm } from '#/components/BookForm'
-import type { BookFormValues } from '#/components/BookForm'
-import { Badge } from '#/components/ui/Badge'
-import { Button } from '#/components/ui/Button'
-import { ErrorMessage } from '#/components/ui/ErrorMessage'
-import { inputClass } from '#/components/ui/Field'
-import { PageHeader } from '#/components/ui/PageHeader'
+import { useDebouncedValue } from '#/lib/useDebouncedValue'
+import { Button } from '#/ui/Button'
+import { ConfirmDialog } from '#/ui/ConfirmDialog'
+import { ErrorMessage } from '#/ui/ErrorMessage'
+import { inputClass } from '#/ui/Field'
+import { Modal } from '#/ui/Modal'
+import { PageHeader } from '#/ui/PageHeader'
 
-export const Route = createFileRoute('/_authenticated/books')({
-  component: BooksPage,
+export const Route = createFileRoute('/books')({
+  component: CataloguePage,
 })
 
-function BooksPage() {
-  const { role } = useSessionQuery()
-  const queryClient = useQueryClient()
+const PAGE_SIZE = 10
 
-  const [search, setSearch] = useState('')
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  })
-  const [createOpen, setCreateOpen] = useState(false)
-  const [editing, setEditing] = useState<Book | null>(null)
+function CataloguePage() {
+  const [searchInput, setSearchInput] = useState('')
+  const [page, setPage] = useState(1)
+  const [adding, setAdding] = useState(false)
   const [deleting, setDeleting] = useState<Book | null>(null)
 
-  useEffect(() => {
-    setPagination((p) => ({ ...p, pageIndex: 0 }))
-  }, [search])
+  const search = useDebouncedValue(searchInput.trim(), 300)
+  const bookPage = useBookPage({ search, page, pageSize: PAGE_SIZE })
+  const { add, remove } = useBookMutations()
 
-  const booksQuery = useQuery({
-    queryKey: queryKeys.books(
-      search,
-      pagination.pageIndex,
-      pagination.pageSize,
-    ),
-    staleTime: 0,
-    queryFn: () =>
-      timed(() =>
-        api.get<PaginatedResponse<Book>>(
-          booksPath({
-            search,
-            page: pagination.pageIndex + 1,
-            pageSize: pagination.pageSize,
-          }),
-        ),
-      ),
-  })
+  const books = bookPage.data?.result.items ?? []
+  const total = bookPage.data?.result.total ?? 0
+  const responseTime = bookPage.data?.elapsedMs
 
-  function invalidateBooks() {
-    queryClient.invalidateQueries({ queryKey: ['books'] })
+  function changeSearch(value: string) {
+    setSearchInput(value)
+    setPage(1)
   }
-
-  const createMutation = useMutation({
-    mutationFn: (values: BookFormValues) => api.post<Book>('/books', values),
-    onSuccess: () => {
-      invalidateBooks()
-      setCreateOpen(false)
-    },
-  })
-
-  const updateMutation = useMutation({
-    mutationFn: (values: BookFormValues & { id: string }) =>
-      api.put<Book>(`/books/${values.id}`, {
-        title: values.title,
-        author: values.author,
-        isbn: values.isbn,
-      }),
-    onSuccess: () => {
-      invalidateBooks()
-      setEditing(null)
-    },
-  })
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete<void>(`/books/${id}`),
-    onSuccess: () => {
-      invalidateBooks()
-      setDeleting(null)
-    },
-  })
-
-  const list = booksQuery.data?.result
-  const responseTime = booksQuery.data?.elapsedMs
-  const rows = list?.items ?? []
-  const total = list?.total ?? 0
-
-  const columns = useMemo<ColumnDef<Book>[]>(() => {
-    const cols: ColumnDef<Book>[] = [
-      {
-        accessorKey: 'title',
-        header: 'Title',
-        cell: ({ getValue }) => (
-          <span className="font-medium text-zinc-900">
-            {getValue<string>()}
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'author',
-        header: 'Author',
-        cell: ({ getValue }) => (
-          <span className="text-zinc-600">{getValue<string>()}</span>
-        ),
-      },
-      {
-        accessorKey: 'isbn',
-        header: 'ISBN',
-        cell: ({ getValue }) => (
-          <span className="text-zinc-500 font-mono text-xs">
-            {getValue<string>()}
-          </span>
-        ),
-      },
-      {
-        id: 'status',
-        header: 'Status',
-        cell: ({ row }) => (
-          <StatusBadge available={row.original.is_available} />
-        ),
-      },
-      {
-        accessorKey: 'created_at',
-        header: 'Added',
-        cell: ({ getValue }) => (
-          <span className="text-xs text-zinc-500">
-            {new Date(getValue<string>()).toLocaleDateString()}
-          </span>
-        ),
-      },
-    ]
-    if (role === 'staff') {
-      cols.push({
-        id: 'actions',
-        header: () => null,
-        cell: ({ row }) => (
-          <div className="text-right whitespace-nowrap">
-            <button
-              type="button"
-              onClick={() => setEditing(row.original)}
-              className="text-zinc-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50 mr-1"
-              title="Edit"
-            >
-              <Pencil size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setDeleting(row.original)}
-              className="text-zinc-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50"
-              title="Delete"
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        ),
-      })
-    }
-    return cols
-  }, [role])
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
       <PageHeader
         icon={BookOpen}
-        title="Books"
+        title="Catalogue"
         count={total}
-        description="The catalogue is served through the CacheProxy"
+        description="Reads go through the CacheProxy. Adding or deleting a book invalidates it."
         actions={
           <>
             {responseTime !== undefined && (
@@ -187,12 +55,15 @@ function BooksPage() {
                 {formatMs(responseTime)}
               </span>
             )}
-            {role === 'staff' && (
-              <Button onClick={() => setCreateOpen(true)}>
-                <Plus size={15} />
-                Add book
-              </Button>
-            )}
+            <Button
+              onClick={() => {
+                add.reset()
+                setAdding(true)
+              }}
+            >
+              <Plus size={15} />
+              Add book
+            </Button>
           </>
         }
       />
@@ -203,58 +74,40 @@ function BooksPage() {
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
         />
         <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={searchInput}
+          onChange={(event) => changeSearch(event.target.value)}
           placeholder="Search by title, author or ISBN…"
           className={`${inputClass} pl-9`}
         />
       </div>
 
       <div className="mb-4 empty:hidden">
-        <ErrorMessage message={booksQuery.error?.message} />
+        <ErrorMessage message={bookPage.error?.message} />
       </div>
 
-      <DataTable<Book>
-        data={rows}
-        columns={columns}
-        getRowId={(b) => b.id}
-        isPending={booksQuery.isPending}
-        emptyMessage="No books match your search"
-        resetPageKey={search}
-        rowCount={total}
-        pagination={pagination}
-        onPaginationChange={setPagination}
-      />
-
-      <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="New book"
-      >
-        <BookForm
-          submitting={createMutation.isPending}
-          errorMessage={createMutation.error?.message ?? null}
-          onCancel={() => setCreateOpen(false)}
-          onSubmit={(values) => createMutation.mutate(values)}
+      <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
+        <BookTable
+          books={books}
+          isLoading={bookPage.isPending}
+          onDelete={setDeleting}
         />
-      </Modal>
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          onPageChange={setPage}
+        />
+      </div>
 
-      <Modal
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title="Edit book"
-      >
-        {editing && (
-          <BookForm
-            initial={editing}
-            submitting={updateMutation.isPending}
-            errorMessage={updateMutation.error?.message ?? null}
-            onCancel={() => setEditing(null)}
-            onSubmit={(values) =>
-              updateMutation.mutate({ id: editing.id, ...values })
-            }
-          />
-        )}
+      <Modal open={adding} onClose={() => setAdding(false)} title="Add book">
+        <AddBookForm
+          submitting={add.isPending}
+          errorMessage={add.error?.message}
+          onCancel={() => setAdding(false)}
+          onSubmit={(book) =>
+            add.mutate(book, { onSuccess: () => setAdding(false) })
+          }
+        />
       </Modal>
 
       <ConfirmDialog
@@ -262,21 +115,16 @@ function BooksPage() {
         title="Delete book"
         message={
           deleting
-            ? `Delete "${deleting.title}"? This will also remove its borrow history.`
+            ? `Delete “${deleting.title}”? The cache is cleared afterwards.`
             : ''
         }
-        loading={deleteMutation.isPending}
+        loading={remove.isPending}
         onCancel={() => setDeleting(null)}
-        onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
+        onConfirm={() =>
+          deleting &&
+          remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })
+        }
       />
     </div>
-  )
-}
-
-function StatusBadge({ available }: { available: boolean }) {
-  return (
-    <Badge tone={available ? 'green' : 'amber'}>
-      {available ? 'Available' : 'Borrowed'}
-    </Badge>
   )
 }

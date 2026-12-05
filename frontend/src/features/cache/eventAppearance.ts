@@ -1,5 +1,5 @@
-import type { BadgeTone } from '#/components/ui/Badge'
-import type { CacheEventType } from '#/lib/types'
+import type { BadgeTone } from '#/ui/Badge'
+import type { CacheEventType } from '#/features/cache/types'
 
 interface EventAppearance {
   tone: BadgeTone

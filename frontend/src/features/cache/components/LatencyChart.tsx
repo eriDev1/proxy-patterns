@@ -1,6 +1,9 @@
 import { formatMs } from '#/lib/format'
-import { primaryOutcome } from '#/lib/usePlayground'
-import type { PlaygroundOutcome, PlaygroundRun } from '#/lib/usePlayground'
+import { primaryOutcome } from '#/features/cache/usePlayground'
+import type {
+  PlaygroundOutcome,
+  PlaygroundRun,
+} from '#/features/cache/usePlayground'
 
 interface LatencyChartProps {
   runs: PlaygroundRun[]

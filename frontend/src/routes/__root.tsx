@@ -1,6 +1,6 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-import { Nav } from '#/components/Nav'
-import { QueryProvider } from '#/components/QueryProvider'
+import { Nav } from '#/layout/Nav'
+import { QueryProvider } from '#/layout/QueryProvider'
 
 import appCss from '../styles.css?url'
 
@@ -9,7 +9,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'eLibrary' },
+      { title: 'Caching Proxy' },
     ],
     links: [
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },

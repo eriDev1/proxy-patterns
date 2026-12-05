@@ -1,6 +1,6 @@
-# Caching Proxy: E-Library
+# Caching Proxy
 
-This is a university Design Patterns project. A `CacheProxy` wraps a slow `DataFetcher`, simulates latency, caches results by query key with a configurable TTL, and logs hits and misses. The caller cannot tell the proxy is there. The library app (Fastify + Supabase backend, TanStack Start frontend) is the host system.
+This is a university Design Patterns project. A `CacheProxy` wraps a slow `DataFetcher`, simulates latency, caches results by query key with a configurable TTL, and logs hits and misses. The caller cannot tell the proxy is there. The only domain is a book catalogue stored in Supabase.
 
 ## Commands
 
@@ -9,20 +9,20 @@ This is a university Design Patterns project. A `CacheProxy` wraps a slow `DataF
 
 ## Map
 
-- `backend/src/cache/`: the proxy (`CacheProxy`), store (TTL + LRU), key strategy, settings, registry, and events/observers
-- `backend/src/infrastructure/fetchers/`: the RealSubjects (Supabase reads plus `SimulatedLatency`)
-- `backend/src/infrastructure/repositories/invalidating/`: decorators that clear the cache after writes
-- `backend/src/app.ts`: the composition root, the only place where everything is wired
-- `backend/test/`: vitest specs that use a fake clock
-- `frontend/src/routes/_authenticated/cache.tsx`: the Cache Lab dashboard; components live in `frontend/src/components/cache/`, primitives in `frontend/src/components/ui/`
+- `backend/src/proxy/`: the pattern, generic and with no knowledge of books
+- `backend/src/catalog/`: the RealSubject (`BookCatalogFetcher`), the repository, and `CatalogEditor` (writes and invalidation)
+- `backend/src/http/`: route registration functions with JSON schemas
+- `backend/src/main.ts`: the composition root, the only place that calls `new` on infrastructure
+- `backend/test/`: mirrors `src/`
+- `frontend/src/features/{cache,books}`: API, hooks and components per feature; primitives live in `frontend/src/ui`
 
 ## Conventions
 
-- **No code comments**, anywhere. The code must explain itself through names.
-- One class or interface per file. Constructor injection only. `private readonly` dependencies.
-- Use cases depend on interfaces (`IDataFetcher`, `ICacheInvalidator`), never on concrete cache classes.
+- **No code comments**, anywhere. Names explain the code.
+- One class per file. Constructor injection only. `private readonly` dependencies.
+- `proxy/` never imports from `catalog/` or `http/`.
 - Cache code gets time from `IClock`, never from `Date.now()`.
-- Frontend: zinc palette, primitives from `components/ui`, Prettier style (no semicolons, single quotes).
+- Frontend: zinc palette, `ui/` primitives, Prettier style (no semicolons, single quotes).
 
 ## Skills
 

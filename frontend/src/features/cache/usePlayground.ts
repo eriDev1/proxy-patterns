@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from './api'
-import { booksPath } from './booksPath'
-import { cacheApi } from './cacheApi'
-import { queryKeys } from './queryKeys'
-import { timed } from './timed'
-import type { Book, CacheEvent, PaginatedResponse } from './types'
+import { booksApi } from '#/features/books/api'
+import { timed } from '#/lib/timed'
+import { cacheApi, cacheKeys } from './api'
+import type { CacheEvent } from './types'
 
 export type PlaygroundOutcome = 'HIT' | 'MISS' | 'COALESCED'
 
@@ -20,20 +18,21 @@ export interface PlaygroundRun {
   outcomes: OutcomeCounts
 }
 
-interface RunRequest {
+export interface RunRequest {
   search: string
   requests: number
 }
 
 const MAX_RUNS = 24
-const SOURCE = 'books'
+
+function isOutcome(type: string): type is PlaygroundOutcome {
+  return type === 'HIT' || type === 'MISS' || type === 'COALESCED'
+}
 
 function countOutcomes(events: CacheEvent[]): OutcomeCounts {
   const counts: OutcomeCounts = { HIT: 0, MISS: 0, COALESCED: 0 }
   for (const event of events) {
-    if (event.source === SOURCE && event.type in counts) {
-      counts[event.type as PlaygroundOutcome] += 1
-    }
+    if (isOutcome(event.type)) counts[event.type] += 1
   }
   return counts
 }
@@ -44,24 +43,16 @@ export function primaryOutcome(outcomes: OutcomeCounts): PlaygroundOutcome {
   return 'COALESCED'
 }
 
-async function latestEventId(): Promise<number> {
-  const events = await cacheApi.events()
-  return events[0]?.id ?? 0
-}
-
 async function executeRun({
   search,
   requests,
 }: RunRequest): Promise<PlaygroundRun> {
-  const afterId = await latestEventId()
-  const path = booksPath({ search, page: 1, pageSize: 10 })
+  const latestEvents = await cacheApi.events()
+  const afterId = latestEvents.at(0)?.id ?? 0
+  const query = { search, page: 1, pageSize: 10 }
 
   const { result, elapsedMs } = await timed(() =>
-    Promise.all(
-      Array.from({ length: requests }, () =>
-        api.get<PaginatedResponse<Book>>(path),
-      ),
-    ),
+    Promise.all(Array.from({ length: requests }, () => booksApi.list(query))),
   )
 
   const events = await cacheApi.events(afterId)
@@ -70,7 +61,7 @@ async function executeRun({
     search,
     requests,
     elapsedMs,
-    total: result[0]?.total ?? 0,
+    total: result.at(0)?.total ?? 0,
     outcomes: countOutcomes(events),
   }
 }
@@ -83,7 +74,7 @@ export function usePlayground() {
     mutationFn: executeRun,
     onSuccess: (run) => {
       setRuns((previous) => [run, ...previous].slice(0, MAX_RUNS))
-      queryClient.invalidateQueries({ queryKey: queryKeys.cache })
+      void queryClient.invalidateQueries({ queryKey: cacheKeys.all })
     },
   })
 

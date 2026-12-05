@@ -1,7 +1,6 @@
-import { Badge } from '#/components/ui/Badge'
 import { formatSeconds } from '#/lib/format'
 import { useNow } from '#/lib/useNow'
-import type { CacheEntry } from '#/lib/types'
+import type { CacheEntry } from '#/features/cache/types'
 
 interface EntriesListProps {
   entries: CacheEntry[]
@@ -38,15 +37,12 @@ export function EntriesList({ entries, ttlMs, fetchedAt }: EntriesListProps) {
             className="border-t border-zinc-100 px-5 py-2.5 first:border-t-0"
           >
             <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <Badge>{entry.source}</Badge>
-                <span
-                  className="truncate font-mono text-xs text-zinc-600"
-                  title={entry.key}
-                >
-                  {entry.key.slice(entry.source.length + 1) || '(no filters)'}
-                </span>
-              </div>
+              <span
+                className="truncate font-mono text-xs text-zinc-600"
+                title={entry.key}
+              >
+                {entry.key}
+              </span>
               <span className="text-[11px] tabular-nums text-zinc-400">
                 {formatSeconds(entry.remainingMs)} left
               </span>

@@ -30,7 +30,7 @@ Poll `curl -s localhost:4000/health` until it returns `{"status":"ok"}`, for at 
 
 ## Step 2: Recommended demo settings
 
-Tell the user to set these on the Cache Lab as staff before presenting: **TTL 15 s, latency 1500 ms, max entries 20**. Then click "Reset stats" and "Clear books".
+Tell the user to set these on the Cache Lab before presenting: **TTL 15 s, latency 1500 ms, max entries 20**. Then click "Reset stats" and "Clear cache".
 
 ## Step 3: Print the script
 
@@ -41,9 +41,9 @@ Tell the user to set these on the Cache Lab as staff before presenting: **TTL 15
 1:30–2:15  Transparency: show IDataFetcher. GetAllBooksUseCase receives the proxy and cannot tell.
 2:15–3:00  TTL: wait for the entry's bar to drain in "Cached entries". Fetch again: EXPIRED, then MISS.
 3:00–3:40  Burst ×10 with an empty cache: 1 MISS and 9 COALESCED. One database call for ten users.
-3:40–4:20  Invalidation: edit a book on the Books page. The event log shows INVALIDATE and the next fetch is fresh.
-4:20–5:00  Design: Observer (logs, stats, history), Decorator (invalidation), Open/Closed
-           (the members cache reuses the same CacheProxy). Show the test run: 15 green.
+3:40–4:20  Invalidation: add a book on the Catalogue page. The event log shows INVALIDATE and the next fetch is fresh.
+4:20–5:00  Design: proxy/ knows nothing about books (generic CacheProxy<TQuery, TResult>),
+           Observer for logs/stats/history, everything wired in main.ts. Show the test run: 20 green.
 ```
 
 ## Step 4: Shutdown reminder

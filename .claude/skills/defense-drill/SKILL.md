@@ -22,15 +22,16 @@ The real defense: each student answers **3 questions, max 7 points each (21 tota
 
 Read these files before asking anything. Questions must be answerable from the code, not from textbook trivia:
 
-- `backend/src/cache/CacheProxy.ts`
-- `backend/src/cache/InMemoryCacheStore.ts`
-- `backend/src/cache/cacheKey.ts`
-- `backend/src/infrastructure/fetchers/SimulatedLatency.ts`
-- `backend/src/cache/events/StatsCacheObserver.ts`
-- `backend/src/infrastructure/fetchers/BookCatalogFetcher.ts`
-- `backend/src/infrastructure/repositories/invalidating/InvalidatingBookRepository.ts`
-- `backend/src/app.ts`
-- `backend/test/CacheProxy.test.ts`
+- `backend/src/proxy/CacheProxy.ts`
+- `backend/src/proxy/store/InMemoryCacheStore.ts`
+- `backend/src/proxy/cacheKey.ts`
+- `backend/src/proxy/events/StatsCacheObserver.ts`
+- `backend/src/catalog/BookCatalogFetcher.ts`
+- `backend/src/catalog/SimulatedLatency.ts`
+- `backend/src/catalog/CatalogEditor.ts`
+- `backend/src/http/bookRoutes.ts`
+- `backend/src/main.ts`
+- `backend/test/proxy/CacheProxy.test.ts`
 
 ## Step 1: Pick 3 questions
 

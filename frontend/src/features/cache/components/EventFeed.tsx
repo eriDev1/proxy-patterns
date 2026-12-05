@@ -1,8 +1,8 @@
-import { Badge } from '#/components/ui/Badge'
+import { Badge } from '#/ui/Badge'
 import { formatMs, formatRelative } from '#/lib/format'
 import { useNow } from '#/lib/useNow'
-import type { CacheEvent } from '#/lib/types'
-import { eventAppearance } from './eventAppearance'
+import type { CacheEvent } from '#/features/cache/types'
+import { eventAppearance } from '#/features/cache/eventAppearance'
 
 interface EventFeedProps {
   events: CacheEvent[]

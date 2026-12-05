@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Search, Zap } from 'lucide-react'
-import { Badge } from '#/components/ui/Badge'
-import { Button } from '#/components/ui/Button'
-import { ErrorMessage } from '#/components/ui/ErrorMessage'
-import { inputClass } from '#/components/ui/Field'
+import { Badge } from '#/ui/Badge'
+import { Button } from '#/ui/Button'
+import { ErrorMessage } from '#/ui/ErrorMessage'
+import { inputClass } from '#/ui/Field'
 import { formatMs } from '#/lib/format'
-import { primaryOutcome } from '#/lib/usePlayground'
-import type { PlaygroundRun } from '#/lib/usePlayground'
-import { eventAppearance } from './eventAppearance'
+import { primaryOutcome } from '#/features/cache/usePlayground'
+import type { PlaygroundRun, RunRequest } from '#/features/cache/usePlayground'
+import { eventAppearance } from '#/features/cache/eventAppearance'
 
 const BURST_SIZE = 10
 
@@ -16,7 +16,7 @@ interface QueryPlaygroundProps {
   latest?: PlaygroundRun
   isRunning: boolean
   error: Error | null
-  onRun: (request: { search: string; requests: number }) => void
+  onRun: (request: RunRequest) => void
 }
 
 export function QueryPlayground({

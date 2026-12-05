@@ -5,7 +5,6 @@ interface RangeFieldProps {
   max: number
   step: number
   format: (value: number) => string
-  disabled?: boolean
   onChange: (value: number) => void
 }
 
@@ -16,7 +15,6 @@ export function RangeField({
   max,
   step,
   format,
-  disabled = false,
   onChange,
 }: RangeFieldProps) {
   return (
@@ -33,9 +31,8 @@ export function RangeField({
         max={max}
         step={step}
         value={value}
-        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full disabled:opacity-50"
+        className="w-full"
       />
     </label>
   )
