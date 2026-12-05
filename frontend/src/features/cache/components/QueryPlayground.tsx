@@ -70,8 +70,7 @@ export function QueryPlayground({
         <RunSummary run={latest} />
       ) : (
         <div className="rounded-md border border-dashed border-line-secondary px-4 py-5 text-center text-sm text-muted-foreground">
-          Run a query. The first call is slow, and the next one comes straight
-          from the cache.
+          Run a search to see the response time and the cache outcome.
         </div>
       )}
     </div>

@@ -30,6 +30,10 @@ const FETCHERS: Record<
   books: (search) => booksApi.list({ search, page: 1, pageSize: 10 }),
   openlibrary: (search) =>
     openLibraryApi.search({ search: search || 'design patterns', page: 1 }),
+  works: (search) =>
+    openLibraryApi
+      .work(search.toUpperCase() || 'OL27482W')
+      .then(() => ({ total: 1 })),
 }
 
 export function usePlayground(source: SourceName) {

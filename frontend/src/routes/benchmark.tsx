@@ -92,7 +92,7 @@ function BenchmarkPage() {
     <div className="mx-auto max-w-7xl">
       <PageHeader
         title="Benchmark"
-        description="Fire a realistic burst of catalogue searches at the server, once through the proxy chain and once straight at the real fetcher."
+        description="Runs the same seeded workload against the catalogue twice: through the proxy chain and directly against the real fetcher."
         actions={
           <>
             <Button
@@ -117,7 +117,7 @@ function BenchmarkPage() {
         <div className="grid gap-4 lg:grid-cols-3">
           <Card
             title="Workload"
-            description="Seeded, so every run sends exactly the same queries"
+            description="A fixed seed makes every run send the same queries"
           >
             <div className="space-y-5">
               <RangeField
@@ -145,7 +145,7 @@ function BenchmarkPage() {
                 max={30}
                 step={1}
                 format={String}
-                hint="Fewer distinct queries means more repeated searches, so more cache hits"
+                hint="Fewer distinct queries means more repeats and more cache hits"
                 onChange={(uniqueQueries) => update({ uniqueQueries })}
               />
               <div>
@@ -162,13 +162,13 @@ function BenchmarkPage() {
           </Card>
           <ResultCard
             title="With proxy"
-            description="Full chain, starting from an empty cache"
+            description="Full proxy chain, empty cache at start"
             result={proxy}
             running={runningMode === 'proxy'}
           />
           <ResultCard
             title="Direct"
-            description="RealSubject only, no proxy at all"
+            description="Real fetcher only, no proxies"
             result={direct}
             running={runningMode === 'direct'}
           />

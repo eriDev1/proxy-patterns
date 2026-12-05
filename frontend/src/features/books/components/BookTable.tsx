@@ -11,7 +11,7 @@ export function BookTable({ books, isLoading, onDelete }: BookTableProps) {
   if (isLoading) {
     return (
       <p className="py-12 text-center text-sm text-muted-foreground">
-        Loading… the first request is slow on purpose
+        Loading…
       </p>
     )
   }

@@ -1,233 +1,193 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowUpRight } from 'lucide-react'
-import { EventFeed } from '#/features/cache/components/EventFeed'
-import { useEventStream } from '#/features/events/EventStreamProvider'
-import { useEventsPerSecond } from '#/features/events/useEventsPerSecond'
-import { useSources } from '#/features/sources/hooks'
-import type { SourceSummary } from '#/features/sources/types'
-import { formatMs, formatPercent } from '#/lib/format'
-import { Badge } from '#/ui/Badge'
-import { Card } from '#/ui/Card'
-import { ColumnChart } from '#/ui/charts'
+import { createFileRoute } from '@tanstack/react-router'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { openLibraryApi } from '#/features/openlibrary/api'
+import { BookCoverCard } from '#/features/openlibrary/components/BookCoverCard'
+import { workIdOf } from '#/features/openlibrary/types'
+import type { OpenLibraryBook } from '#/features/openlibrary/types'
+import {
+  useReadingList,
+  useReadingListActions,
+} from '#/features/readinglist/hooks'
+import { ResponseBadge } from '#/features/sources/ResponseBadge'
+import { measureRequest } from '#/features/sources/measureRequest'
+import { Button } from '#/ui/Button'
 import { ErrorMessage } from '#/ui/ErrorMessage'
+import { inputClass } from '#/ui/Field'
 import { PageHeader } from '#/ui/PageHeader'
-import { StatCard } from '#/ui/StatCard'
 
 export const Route = createFileRoute('/')({
-  component: DashboardPage,
+  component: DiscoverPage,
 })
 
-function totals(sources: SourceSummary[]) {
-  const sum = (pick: (source: SourceSummary) => number) =>
-    sources.reduce((total, source) => total + pick(source), 0)
-  const requests = sum((source) => source.stats.requests)
-  const served = sum(
-    (source) =>
-      source.stats.counts.HIT +
-      source.stats.counts.STALE +
-      source.stats.counts.COALESCED,
-  )
-  return {
-    requests,
-    hitRatio: requests === 0 ? 0 : served / requests,
-    saved: sum((source) =>
-      Math.max(0, source.edge.calls - source.origin.calls),
-    ),
-    edgeAvg:
-      requests === 0
-        ? 0
-        : sum((source) => source.edge.avgMs * source.edge.count) /
-          Math.max(
-            1,
-            sum((source) => source.edge.count),
-          ),
-    originAvg:
-      sum((source) => source.origin.avgMs * source.origin.count) /
-      Math.max(
-        1,
-        sum((source) => source.origin.count),
-      ),
-    throttled: sum((source) => source.stats.counts.THROTTLED),
-  }
-}
+const SUGGESTIONS = [
+  'design patterns',
+  'tolkien',
+  'dune',
+  'clean code',
+  'orwell',
+]
+const PAGE_SIZE = 12
+const MAX_PAGE = 20
 
-function DashboardPage() {
-  const sources = useSources()
-  const { events } = useEventStream()
-  const perSecond = useEventsPerSecond(events)
-  const list = sources.data ?? []
-  const summary = sources.data ? totals(list) : undefined
-  const show = (
-    value: (current: ReturnType<typeof totals>) => string | number,
-  ) => (summary ? value(summary) : '–')
+function DiscoverPage() {
+  const [input, setInput] = useState('')
+  const [search, setSearch] = useState('design patterns')
+  const [page, setPage] = useState(1)
+  const readingList = useReadingList()
+  const { add } = useReadingListActions()
+
+  const results = useQuery({
+    queryKey: ['openlibrary', search, page],
+    queryFn: () =>
+      measureRequest('openlibrary', () =>
+        openLibraryApi.search({ search, page }),
+      ),
+    staleTime: 0,
+    placeholderData: keepPreviousData,
+  })
+
+  function searchFor(term: string) {
+    const next = term.trim().toLowerCase()
+    if (!next) return
+    setInput(next)
+    setSearch(next)
+    setPage(1)
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    searchFor(input)
+  }
+
+  function addToList(book: OpenLibraryBook) {
+    add.mutate({
+      workId: workIdOf(book.key),
+      title: book.title,
+      authors: book.authors.slice(0, 5),
+      coverUrl: book.coverUrl,
+      firstPublishYear: book.firstPublishYear,
+    })
+  }
+
+  const measured = results.data
+  const pageCount = Math.min(
+    MAX_PAGE,
+    Math.ceil((measured?.result.total ?? 0) / PAGE_SIZE),
+  )
 
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader
-        title="Dashboard"
-        description="Every request in this app flows through a chain of proxies. These are their live numbers."
+        title="Discover"
+        description="Search millions of books on Open Library and save the ones you want to read."
+        actions={
+          measured && (
+            <ResponseBadge
+              elapsedMs={measured.elapsedMs}
+              outcomes={measured.outcomes}
+            />
+          )
+        }
       />
 
-      <div className="space-y-4">
-        <ErrorMessage message={sources.error?.message} />
-
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <StatCard
-            label="Requests"
-            value={show((current) => current.requests.toLocaleString())}
-            hint="through every proxy chain"
-            dotClassName="bg-primary"
+      <form onSubmit={submit} className="mb-3 flex gap-2">
+        <div className="relative flex-1">
+          <Search
+            size={15}
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
           />
-          <StatCard
-            label="Hit ratio"
-            value={show((current) => formatPercent(current.hitRatio))}
-            hint="hits + stale + coalesced"
-            dotClassName="bg-hit"
-          />
-          <StatCard
-            label="Upstream calls saved"
-            value={show((current) => current.saved.toLocaleString())}
-            hint="edge calls − origin calls"
-            dotClassName="bg-coalesced"
-          />
-          <StatCard
-            label="Avg response"
-            value={show((current) => formatMs(current.edgeAvg))}
-            hint={
-              summary ? `origin avg ${formatMs(summary.originAvg)}` : undefined
-            }
-            dotClassName="bg-stale"
-          />
-          <StatCard
-            label="Throttled"
-            value={show((current) => current.throttled)}
-            hint="rejected by RateLimitProxy"
-            dotClassName="bg-danger"
+          <input
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="Title, author or subject…"
+            className={`${inputClass} pl-9`}
           />
         </div>
+        <Button type="submit" disabled={results.isFetching}>
+          {results.isFetching ? 'Searching…' : 'Search'}
+        </Button>
+      </form>
 
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Card
-            className="lg:col-span-2"
-            title="Live traffic"
-            description="Requests per second over the last minute, from the event stream"
+      <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        Try:
+        {SUGGESTIONS.map((suggestion) => (
+          <button
+            key={suggestion}
+            type="button"
+            onClick={() => searchFor(suggestion)}
+            className="rounded-md border border-line-secondary bg-card px-2 py-0.5 text-xs text-foreground hover:bg-paper"
           >
-            <ColumnChart
-              data={perSecond.map((bucket) => ({
-                label: bucket.label,
-                segments: [
-                  { value: bucket.served, className: 'bg-hit' },
-                  { value: bucket.missed, className: 'bg-miss' },
-                ],
-              }))}
-              emptyLabel="Waiting for traffic. Try the Cache Lab or the Benchmark."
-            />
-            <div className="mt-3 flex gap-4 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-sm bg-hit" />
-                Served by the proxy
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-sm bg-miss" />
-                Sent to the origin
-              </span>
-            </div>
-          </Card>
-          <Card
-            title="Recent events"
-            description="Latest decisions across all sources"
-            bodyClassName="px-5 pt-3 pb-2"
-          >
-            <EventFeed events={events.slice(0, 8)} showSource />
-          </Card>
-        </div>
-
-        <Card
-          title="Sources"
-          description="One proxy chain per data source"
-          bodyClassName="p-0 pt-4"
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-paper">
-                <tr className="text-left">
-                  {[
-                    'Source',
-                    'Eviction',
-                    'TTL',
-                    'Entries',
-                    'Hit ratio',
-                    'Edge p50 / p95',
-                    'Origin p95',
-                    'Saved',
-                    'Tokens',
-                    '',
-                  ].map((heading) => (
-                    <th
-                      key={heading}
-                      className="h-10 px-4 text-[13px] font-medium whitespace-nowrap text-muted-foreground"
-                    >
-                      {heading}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((source) => (
-                  <tr
-                    key={source.name}
-                    className="border-t border-line whitespace-nowrap hover:bg-paper"
-                  >
-                    <td className="px-4 py-2.5">
-                      <div className="font-medium text-foreground">
-                        {source.label}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {source.description}
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Badge tone="primary">
-                        {source.settings.evictionPolicy.toUpperCase()}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {formatMs(source.settings.ttlMs)}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {source.entries} / {source.settings.maxEntries}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {formatPercent(source.stats.hitRatio)}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {formatMs(source.edge.p50Ms)} /{' '}
-                      {formatMs(source.edge.p95Ms)}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {formatMs(source.origin.p95Ms)}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {Math.max(0, source.edge.calls - source.origin.calls)}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {source.bucket.tokens} / {source.bucket.capacity}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <Link
-                        to="/settings"
-                        className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
-                      >
-                        Configure <ArrowUpRight className="size-3.5" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+            {suggestion}
+          </button>
+        ))}
       </div>
+
+      <div className="mb-4 space-y-2 empty:hidden">
+        <ErrorMessage message={results.error?.message} />
+        <ErrorMessage message={add.error?.message} />
+      </div>
+
+      {results.isPending ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">
+          Loading results from openlibrary.org…
+        </p>
+      ) : (
+        <>
+          <div
+            className={`grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 ${results.isFetching ? 'opacity-60' : ''}`}
+          >
+            {measured?.result.items.map((book) => (
+              <BookCoverCard
+                key={book.key}
+                book={book}
+                entry={readingList.byWorkId.get(workIdOf(book.key))}
+                adding={
+                  add.isPending && add.variables.workId === workIdOf(book.key)
+                }
+                onAdd={addToList}
+              />
+            ))}
+          </div>
+          {measured && measured.result.items.length === 0 && (
+            <p className="py-16 text-center text-sm text-muted-foreground">
+              No books found
+            </p>
+          )}
+          {pageCount > 1 && (
+            <div className="mt-6 flex items-center justify-between text-sm text-muted-foreground">
+              <span>
+                {measured?.result.total.toLocaleString()} results for “{search}”
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={page <= 1}
+                  onClick={() => setPage(page - 1)}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft size={14} />
+                </Button>
+                <span className="tabular-nums">
+                  {page} / {pageCount}
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={page >= pageCount}
+                  onClick={() => setPage(page + 1)}
+                  aria-label="Next page"
+                >
+                  <ChevronRight size={14} />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }

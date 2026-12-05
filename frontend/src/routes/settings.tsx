@@ -14,10 +14,10 @@ function SettingsPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Settings"
-        description="Every value is applied at runtime, without restarting the server."
+        description="Changes apply immediately, without restarting the server."
       />
       <ErrorMessage message={sources.error?.message} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {sources.data?.map((source) => (
           <SourceSettingsForm
             key={`${source.name}-${JSON.stringify(source.settings)}`}

@@ -1,4 +1,4 @@
-import { SimulatedLatency } from '../catalog/SimulatedLatency';
+import { SimulatedLatency } from '../shared/SimulatedLatency';
 import { CacheProxy } from '../proxy/CacheProxy';
 import { CacheSettings, CacheSettingsValues } from '../proxy/CacheSettings';
 import { IDataFetcher } from '../proxy/IDataFetcher';

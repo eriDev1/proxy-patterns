@@ -3,6 +3,8 @@ import { EVICTION_POLICY_NAMES, EvictionPolicyName } from '../proxy/eviction/IEv
 import { createEvictionPolicy } from '../proxy/eviction/createEvictionPolicy';
 import { EventHistoryCacheObserver } from '../proxy/events/EventHistoryCacheObserver';
 import { StatsCacheObserver } from '../proxy/events/StatsCacheObserver';
+import { SettingsChange } from '../history/HistoryRecords';
+import { settingsDiff } from '../history/settingsDiff';
 import { ManagedSource } from '../sources/Source';
 import { SourceRegistry } from '../sources/SourceRegistry';
 
@@ -10,6 +12,7 @@ export interface SourceRouteDependencies {
   registry: SourceRegistry;
   stats: StatsCacheObserver;
   history: EventHistoryCacheObserver;
+  recordSettingsChanges: (changes: SettingsChange[]) => Promise<void>;
 }
 
 interface SettingsBody {
@@ -50,7 +53,7 @@ function describeSettings(source: ManagedSource) {
 }
 
 export function registerSourceRoutes(app: FastifyInstance, dependencies: SourceRouteDependencies) {
-  const { registry, stats, history } = dependencies;
+  const { registry, stats, history, recordSettingsChanges } = dependencies;
 
   const describe = (source: ManagedSource) => ({
     name: source.name,
@@ -87,7 +90,8 @@ export function registerSourceRoutes(app: FastifyInstance, dependencies: SourceR
     '/sources/:name/settings',
     { schema: { body: settingsBodySchema } },
     async (request, reply) =>
-      withSource(request.params.name, reply, (source) => {
+      withSource(request.params.name, reply, async (source) => {
+        const before = describeSettings(source);
         const { evictionPolicy, latencyMs, requestsPerSecond, burst, ...cachePatch } = request.body;
         source.cacheSettings.update(cachePatch);
         source.rateLimit.update({ requestsPerSecond, burst });
@@ -97,7 +101,12 @@ export function registerSourceRoutes(app: FastifyInstance, dependencies: SourceR
         if (latencyMs !== undefined && source.latency) {
           source.latency.setDelay(latencyMs);
         }
-        return describeSettings(source);
+        const after = describeSettings(source);
+        const changes = settingsDiff(source.name, before, after);
+        if (changes.length > 0) {
+          await recordSettingsChanges(changes);
+        }
+        return after;
       })
   );
 

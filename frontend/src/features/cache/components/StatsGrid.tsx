@@ -31,9 +31,9 @@ export function StatsGrid({ source }: { source?: SourceSummary }) {
         dotClassName="bg-coalesced"
       />
       <StatCard
-        label="Avg. miss cost"
+        label="Avg. miss time"
         value={source ? formatMs(source.stats.avgMissMs) : '–'}
-        hint="what every hit saves"
+        hint="per request sent to the origin"
         dotClassName="bg-stale"
       />
       <StatCard

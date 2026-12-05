@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { BenchmarkMode, BenchmarkRunner } from '../benchmark/BenchmarkRunner';
+import { BenchmarkRunRecord } from '../history/HistoryRecords';
 import { Distribution, buildWorkload } from '../benchmark/workload';
 import { BookPage, BookQuery } from '../catalog/BookQuery';
 import { StatsCacheObserver } from '../proxy/events/StatsCacheObserver';
@@ -9,6 +10,7 @@ export interface BenchmarkRouteDependencies {
   source: Source<BookQuery, BookPage>;
   stats: StatsCacheObserver;
   runner: BenchmarkRunner;
+  saveRun: (run: BenchmarkRunRecord) => Promise<void>;
 }
 
 interface BenchmarkBody {
@@ -37,7 +39,7 @@ const benchmarkBodySchema = {
 } as const;
 
 export function registerBenchmarkRoutes(app: FastifyInstance, dependencies: BenchmarkRouteDependencies) {
-  const { source, stats, runner } = dependencies;
+  const { source, stats, runner, saveRun } = dependencies;
   let running = false;
 
   const readCounters = () => {
@@ -71,6 +73,26 @@ export function registerBenchmarkRoutes(app: FastifyInstance, dependencies: Benc
           queries,
           concurrency: body.concurrency,
           readCounters,
+        });
+        await saveRun({
+          mode: result.mode,
+          requests: result.requests,
+          concurrency: result.concurrency,
+          uniqueQueries: body.uniqueQueries,
+          distribution: body.distribution,
+          seed: body.seed,
+          durationMs: result.durationMs,
+          throughputRps: result.throughputRps,
+          avgMs: result.latency.avgMs,
+          p50Ms: result.latency.p50Ms,
+          p95Ms: result.latency.p95Ms,
+          p99Ms: result.latency.p99Ms,
+          originCalls: result.originCalls,
+          hits: result.cache.hits,
+          misses: result.cache.misses,
+          coalesced: result.cache.coalesced,
+          failed: result.failed,
+          throttled: result.throttled,
         });
         return { ...result, distribution: body.distribution, uniqueQueries: body.uniqueQueries };
       } finally {

@@ -1,6 +1,6 @@
 # Frontend
 
-TanStack Start, React Query and Tailwind v4: a dashboard for the proxy chains. The layout follows innoworks-erp: a collapsible sidebar (`[`), a ⌘K command palette, and light and dark themes.
+Dashboard for the proxy chains, built with TanStack Start, React Query and Tailwind v4. Shortcuts: `[` toggles the sidebar, ⌘K opens the command palette.
 
 ```bash
 cp .env.example .env

@@ -44,7 +44,7 @@ function ProxyChainPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Proxy Chain"
-        description="Four proxies composed around one real subject. Counters update live as requests flow through."
+        description="The layers every request passes through, with live counters."
         actions={<SourcePicker value={sourceName} onChange={setSourceName} />}
       />
       <ErrorMessage message={error?.message} />

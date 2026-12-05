@@ -1,9 +1,13 @@
+import type {
+  SourceName,
+  CacheEvent,
+  CacheEventType,
+} from '#/features/sources/types'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { eventAppearance } from '#/features/events/eventAppearance'
 import { useEventStream } from '#/features/events/EventStreamProvider'
-import type { CacheEvent, CacheEventType } from '#/features/sources/types'
 import { formatMs } from '#/lib/format'
 import { Badge } from '#/ui/Badge'
 import { Button } from '#/ui/Button'
@@ -16,12 +20,13 @@ export const Route = createFileRoute('/events')({
   component: EventsPage,
 })
 
-type SourceFilter = 'all' | 'books' | 'openlibrary'
+type SourceFilter = 'all' | SourceName
 
 const SOURCE_OPTIONS = [
   { value: 'all', label: 'All sources' },
   { value: 'books', label: 'Book catalogue' },
   { value: 'openlibrary', label: 'Open Library' },
+  { value: 'works', label: 'Book details' },
 ] as const
 
 const TYPES = Object.keys(eventAppearance) as CacheEventType[]

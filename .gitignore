@@ -1,3 +1,7 @@
 .env
 .DS_Store
 node_modules
+CLAUDE.md
+.claude/
+docs/generator/
+prep/

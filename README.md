@@ -1,6 +1,6 @@
 # Caching Proxy: Design Patterns
 
-A study of the **Proxy pattern**, built as a full dashboard. Every request to a slow data source passes through a chain of proxies that all implement the same interface:
+University project for *Programimi i Avancuar* (UBT, MSc). A book discovery app (search Open Library, read details, keep a reading list) where every slow read goes through a chain of proxies that implement the same interface:
 
 ```
 Client → MetricsProxy (edge) → CacheProxy → RateLimitProxy → MetricsProxy (origin) → RealSubject
@@ -12,18 +12,19 @@ Client → MetricsProxy (edge) → CacheProxy → RateLimitProxy → MetricsProx
 | Caching proxy | `backend/src/proxy/CacheProxy.ts`: TTL, stale-while-revalidate, coalescing, invalidation |
 | Protection proxy | `backend/src/proxy/RateLimitProxy.ts`: token bucket |
 | Smart-reference proxy | `backend/src/proxy/MetricsProxy.ts`: latency percentiles |
-| RealSubjects | `backend/src/catalog/BookCatalogFetcher.ts` (Supabase plus simulated latency), `backend/src/openlibrary/OpenLibraryFetcher.ts` (openlibrary.org) |
+| RealSubjects | `BookCatalogFetcher` (Supabase plus simulated latency), `OpenLibraryFetcher` (search), `OpenLibraryWorkFetcher` (book details) |
 | Client | `backend/src/http/bookRoutes.ts`, `backend/src/http/openLibraryRoutes.ts` |
 
-Other features:
+Also included:
 - **Swappable eviction:** LRU, LFU or FIFO, chosen at runtime (Strategy pattern).
 - **Live events:** pushed to the browser over Server-Sent Events by an observer (Observer pattern).
 - **Benchmark:** compares the proxy chain with a direct call to the real fetcher.
+- **History in Supabase:** cache events, per-minute metrics, benchmark runs and settings changes are saved by observers.
 - **Dashboard:** light and dark themes, with a ⌘K command palette.
 
 ## Setup
 
-1. Create a Supabase project. In the SQL Editor, run `backend/supabase/schema.sql`, then `backend/supabase/seed.sql`.
+1. Create a Supabase project. In the SQL Editor, run `backend/supabase/schema.sql`, `backend/supabase/seed.sql` and `backend/supabase/migration_002_reading_list_and_history.sql`.
 2. `cp backend/.env.example backend/.env`, then fill in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 3. `cp frontend/.env.example frontend/.env`.
 4. Install and start both apps:
@@ -50,19 +51,21 @@ backend/src/
     IDataFetcher.ts, CacheProxy.ts, RateLimitProxy.ts, MetricsProxy.ts, cacheKey.ts, CacheSettings.ts
     store/  eviction/  rate-limit/  metrics/  events/
   sources/           createSource builds one proxy chain per data source, SourceRegistry
+  readinglist/       the user's reading list in Supabase
+  history/           observers and store that save events, metrics, runs and settings
   catalog/           books in Supabase (RealSubject + CatalogEditor for writes)
-  openlibrary/       openlibrary.org search (RealSubject)
+  openlibrary/       openlibrary.org search and book details (RealSubjects)
   benchmark/         seeded workload + concurrent runner
   http/              Fastify routes (books, openlibrary, sources, events + SSE, benchmark)
   shared/            clock, sleep, HTTP client, percentiles, seeded random
 backend/test/        mirrors src/
 
 frontend/src/
-  routes/            dashboard, lab, chain, benchmark, books, openlibrary, events, settings
-  features/          cache, chain, benchmark, books, openlibrary, events, settings, sources
+  routes/            discover, book details, reading list, catalogue, monitor, chain, lab, events, history, benchmark, settings
+  features/          books, openlibrary, readinglist, cache, chain, events, history, benchmark, settings, sources
   layout/            app shell, sidebar, top bar, command palette, theme
   ui/                design-system primitives and charts
   lib/               HTTP client and helpers
 
-docs/                Word documentation, figures and its generator
+docs/                project documentation (Word and PDF) and figures
 ```

@@ -4,12 +4,14 @@ import { registerSourceRoutes } from '../../src/http/sourceRoutes';
 import { EventHistoryCacheObserver } from '../../src/proxy/events/EventHistoryCacheObserver';
 import { StatsCacheObserver } from '../../src/proxy/events/StatsCacheObserver';
 import { SourceRegistry } from '../../src/sources/SourceRegistry';
+import { SettingsChange } from '../../src/history/HistoryRecords';
 import { createSource } from '../../src/sources/createSource';
 import { CountingFetcher, FakeClock } from '../fakes';
 
 describe('source routes', () => {
   let app: FastifyInstance;
   let stats: StatsCacheObserver;
+  let recorded: SettingsChange[];
   const source = () => createSource(
     {
       name: 'openlibrary',
@@ -24,6 +26,7 @@ describe('source routes', () => {
 
   beforeEach(async () => {
     stats = new StatsCacheObserver();
+    recorded = [];
     const registry = new SourceRegistry();
     const openLibrary = source();
     registry.register(openLibrary);
@@ -31,7 +34,14 @@ describe('source routes', () => {
     await openLibrary.fetcher.fetch({ search: 'tolkien' });
 
     app = Fastify();
-    registerSourceRoutes(app, { registry, stats, history: new EventHistoryCacheObserver() });
+    registerSourceRoutes(app, {
+      registry,
+      stats,
+      history: new EventHistoryCacheObserver(),
+      recordSettingsChanges: async (changes) => {
+        recorded.push(...changes);
+      },
+    });
     await app.ready();
   });
 
@@ -59,6 +69,12 @@ describe('source routes', () => {
     });
 
     expect(response.json()).toMatchObject({ ttlMs: 1_000, evictionPolicy: 'lfu', staleWhileRevalidateMs: 20_000, burst: 9 });
+    expect(recorded.map((change) => [change.field, change.oldValue, change.newValue])).toEqual([
+      ['ttlMs', '10000', '1000'],
+      ['staleWhileRevalidateMs', '0', '20000'],
+      ['evictionPolicy', 'lru', 'lfu'],
+      ['burst', '5', '9'],
+    ]);
   });
 
   it('rejects unknown eviction policies', async () => {

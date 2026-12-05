@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BookCatalogFetcher } from '../../src/catalog/BookCatalogFetcher';
 import { BookPage, BookQuery } from '../../src/catalog/BookQuery';
 import { CatalogEditor } from '../../src/catalog/CatalogEditor';
-import { SimulatedLatency } from '../../src/catalog/SimulatedLatency';
+import { SimulatedLatency } from '../../src/shared/SimulatedLatency';
 import { registerBookRoutes } from '../../src/http/bookRoutes';
 import { CacheProxy } from '../../src/proxy/CacheProxy';
 import { CacheSettings } from '../../src/proxy/CacheSettings';

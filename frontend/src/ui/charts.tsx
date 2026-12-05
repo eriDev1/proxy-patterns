@@ -27,7 +27,7 @@ export function ColumnChart({
   const totals = data.map((datum) =>
     datum.segments.reduce((sum, segment) => sum + segment.value, 0),
   )
-  const max = Math.max(1, ...totals)
+  const max = Math.max(2, Math.ceil(Math.max(0, ...totals) / 2) * 2)
 
   return (
     <div className="relative" style={{ height }}>

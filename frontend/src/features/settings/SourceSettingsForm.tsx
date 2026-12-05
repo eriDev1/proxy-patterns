@@ -61,7 +61,7 @@ export function SourceSettingsForm({ source }: { source: SourceSummary }) {
             max={120_000}
             step={1000}
             format={(value) => (value === 0 ? 'off' : formatMs(value))}
-            hint="After the TTL, serve the old value instantly and refresh it in the background for this long."
+            hint="How long an expired entry may still be served while it refreshes in the background."
             onChange={(staleWhileRevalidateMs) =>
               update({ staleWhileRevalidateMs })
             }

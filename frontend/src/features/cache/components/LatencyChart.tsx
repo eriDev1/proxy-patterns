@@ -37,7 +37,7 @@ export function LatencyChart({
         <div className="absolute inset-0 flex items-end gap-1.5">
           {ordered.length === 0 && (
             <div className="grid h-full w-full place-items-center text-sm text-muted-foreground">
-              Response times appear here
+              No requests yet
             </div>
           )}
           {ordered.map((run) => (

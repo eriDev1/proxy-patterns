@@ -1,4 +1,4 @@
-export type SourceName = 'books' | 'openlibrary'
+export type SourceName = 'books' | 'openlibrary' | 'works'
 
 export type EvictionPolicyName = 'lru' | 'lfu' | 'fifo'
 

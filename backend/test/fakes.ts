@@ -6,6 +6,8 @@ import { ICacheInvalidator } from '../src/proxy/ICacheInvalidator';
 import { Book, NewBook } from '../src/catalog/Book';
 import { BookPage, BookQuery } from '../src/catalog/BookQuery';
 import { IBookRepository } from '../src/catalog/IBookRepository';
+import { BenchmarkRunRecord, CacheEventRecord, CacheKeyStats, MinuteMetrics, SettingsChange } from '../src/history/HistoryRecords';
+import { IHistoryStore } from '../src/history/IHistoryStore';
 
 export class FakeClock implements IClock {
   private current = 0;
@@ -105,5 +107,57 @@ export class CountingInvalidator implements ICacheInvalidator {
 
   invalidate(): void {
     this.calls += 1;
+  }
+}
+
+export class InMemoryHistoryStore implements IHistoryStore {
+  events: CacheEventRecord[] = [];
+  metrics: MinuteMetrics[] = [];
+  runs: BenchmarkRunRecord[] = [];
+  changes: SettingsChange[] = [];
+  failNext = false;
+
+  private guard(): void {
+    if (this.failNext) {
+      this.failNext = false;
+      throw new Error('relation does not exist');
+    }
+  }
+
+  async insertEvents(events: CacheEventRecord[]): Promise<void> {
+    this.guard();
+    this.events.push(...events);
+  }
+
+  async upsertMetrics(metrics: MinuteMetrics[]): Promise<void> {
+    this.guard();
+    for (const metric of metrics) {
+      this.metrics = this.metrics.filter((row) => !(row.source === metric.source && row.bucketStart === metric.bucketStart));
+      this.metrics.push({ ...metric });
+    }
+  }
+
+  async insertBenchmarkRun(run: BenchmarkRunRecord): Promise<void> {
+    this.runs.push(run);
+  }
+
+  async insertSettingsChanges(changes: SettingsChange[]): Promise<void> {
+    this.changes.push(...changes);
+  }
+
+  async metricsSince(): Promise<MinuteMetrics[]> {
+    return this.metrics;
+  }
+
+  async topKeys(): Promise<CacheKeyStats[]> {
+    return [];
+  }
+
+  async benchmarkRuns(): Promise<BenchmarkRunRecord[]> {
+    return this.runs;
+  }
+
+  async settingsChanges(): Promise<SettingsChange[]> {
+    return this.changes;
   }
 }

@@ -24,6 +24,7 @@ export const Route = createFileRoute('/lab')({
 const PLACEHOLDERS: Record<SourceName, string> = {
   books: 'Search the catalogue, e.g. tolkien',
   openlibrary: 'Search openlibrary.org, e.g. dune',
+  works: 'Open Library work id, e.g. OL27482W',
 }
 
 function CacheLabPage() {
@@ -40,7 +41,7 @@ function CacheLabPage() {
     <div className="mx-auto max-w-7xl">
       <PageHeader
         title="Cache Lab"
-        description="A CacheProxy in front of a deliberately slow real fetcher. Same interface, very different speed."
+        description="Send requests through the proxy chain and compare cache hits with misses."
         actions={<SourcePicker value={sourceName} onChange={setSourceName} />}
       />
 
@@ -80,7 +81,7 @@ function CacheLabPage() {
           <Card
             className="lg:col-span-2"
             title="Response times"
-            description="One bar per round trip"
+            description="One bar per request"
             action={
               playground.runs.length > 0 && (
                 <Button
@@ -103,10 +104,7 @@ function CacheLabPage() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card
-            title="Event log"
-            description="Streamed live from the proxy's observers"
-          >
+          <Card title="Event log" description="Live, via Server-Sent Events">
             <EventFeed events={sourceEvents} />
           </Card>
           <Card

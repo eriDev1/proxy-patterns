@@ -1,7 +1,7 @@
 import { IDataFetcher } from '../proxy/IDataFetcher';
 import { BookPage, BookQuery } from './BookQuery';
 import { IBookRepository } from './IBookRepository';
-import { SimulatedLatency } from './SimulatedLatency';
+import { SimulatedLatency } from '../shared/SimulatedLatency';
 
 export class BookCatalogFetcher implements IDataFetcher<BookQuery, BookPage> {
   constructor(

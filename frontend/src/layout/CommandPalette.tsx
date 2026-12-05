@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { SourceName } from '#/features/sources/types'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { CornerDownLeft, Moon, Search, Trash2 } from 'lucide-react'
@@ -33,7 +34,7 @@ export function CommandPalette({
   const [selected, setSelected] = useState(0)
 
   const commands = useMemo<Command[]>(() => {
-    const clear = (name: 'books' | 'openlibrary') => async () => {
+    const clear = (name: SourceName) => async () => {
       await sourcesApi.clearCache(name)
       await queryClient.invalidateQueries({ queryKey: sourceKeys.all })
     }
@@ -65,6 +66,13 @@ export function CommandPalette({
         hint: 'Invalidate every cached search',
         icon: Trash2,
         run: clear('openlibrary'),
+      },
+      {
+        id: 'clear-works',
+        label: 'Clear book details cache',
+        hint: 'Invalidate every cached book page',
+        icon: Trash2,
+        run: clear('works'),
       },
     ]
   }, [navigate, onToggleTheme, queryClient])
