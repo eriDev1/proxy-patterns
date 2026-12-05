@@ -8,31 +8,36 @@ interface RatingStarsProps {
 }
 
 export function RatingStars({
-  value,
+  value = 0,
   disabled = false,
   onChange,
 }: RatingStarsProps) {
   return (
     <div className="flex items-center" role="radiogroup" aria-label="Rating">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <button
-          key={star}
-          type="button"
-          role="radio"
-          aria-checked={value === star}
-          aria-label={`${star} star${star === 1 ? '' : 's'}`}
-          disabled={disabled}
-          onClick={() => onChange(value === star ? null : star)}
-          className="p-0.5 text-line-secondary hover:text-miss disabled:cursor-not-allowed"
-        >
-          <Star
-            size={15}
-            className={cn(
-              value !== undefined && star <= value && 'fill-miss text-miss',
-            )}
-          />
-        </button>
-      ))}
+      {[1, 2, 3, 4, 5].map((star) => {
+        const filled = star <= value
+        return (
+          <button
+            key={star}
+            type="button"
+            role="radio"
+            aria-checked={value === star}
+            aria-label={`${star} star${star === 1 ? '' : 's'}`}
+            disabled={disabled}
+            onClick={() => onChange(value === star ? null : star)}
+            className="p-0.5 text-line-secondary transition-transform hover:scale-110 hover:text-miss disabled:cursor-not-allowed"
+          >
+            <Star
+              key={filled ? `on-${value}` : 'off'}
+              size={15}
+              style={{ animationDelay: `${(star - 1) * 45}ms` }}
+              className={cn(
+                filled && 'fill-miss text-miss motion-safe:animate-star',
+              )}
+            />
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from './cn'
 
 interface SegmentedOption<T extends string> {
   value: T
-  label: string
+  label: ReactNode
+  selectedClassName?: string
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -63,7 +65,7 @@ export function SegmentedControl<T extends string>({
             className={cn(
               'relative h-7 rounded-sm px-3 text-sm font-medium transition-colors duration-200',
               selected
-                ? 'text-foreground'
+                ? (option.selectedClassName ?? 'text-foreground')
                 : 'text-muted-foreground hover:text-foreground',
               selected && !pill && 'bg-card ring-1 ring-line-secondary',
             )}

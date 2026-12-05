@@ -1,4 +1,4 @@
-create extension if not exists http with schema extensions;
+create extension if not exists pg_net;
 create extension if not exists pg_cron;
 
 create table if not exists public.books (
@@ -116,129 +116,161 @@ alter table public.cache_metrics enable row level security;
 alter table public.cache_events enable row level security;
 alter table public.settings_history enable row level security;
 
-create or replace function public.open_library_json(path text)
-returns jsonb
+create table if not exists public.sync_requests (
+  request_id bigint primary key,
+  kind text not null check (kind in ('search', 'work')),
+  ref text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.sync_requests enable row level security;
+
+create or replace function public.request_open_library_sync(max_topics integer default 3, max_works integer default 30)
+returns integer
 language plpgsql
-set search_path = public, extensions
+security definer
+set search_path = public
 as $$
 declare
-  response record;
+  request_headers constant jsonb := jsonb_build_object('User-Agent', 'CachingProxyDemo/1.0 (university design patterns project)');
+  item record;
+  sent integer := 0;
 begin
-  perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT_MS', '15000');
-  perform http_set_curlopt('CURLOPT_TIMEOUT_MS', '30000');
-  select status, content into response
-  from http((
-    'GET',
-    'https://openlibrary.org' || path,
-    array[http_header('User-Agent', 'CachingProxyDemo/1.0 (university design patterns project)')],
-    null,
-    null
-  )::http_request);
-  if response.status <> 200 then
-    raise exception 'Open Library answered %', response.status;
-  end if;
-  return response.content::jsonb;
+  for item in
+    select query from public.sync_topics
+    where (synced_at is null or synced_at < now() - interval '1 day')
+      and query not in (select ref from public.sync_requests where kind = 'search')
+    order by synced_at nulls first
+    limit max_topics
+  loop
+    insert into public.sync_requests (request_id, kind, ref)
+    values (
+      net.http_get(
+        url := 'https://openlibrary.org/search.json',
+        params := jsonb_build_object('q', item.query, 'limit', '50', 'fields', 'key,title,author_name,first_publish_year,cover_i'),
+        headers := request_headers,
+        timeout_milliseconds := 30000
+      ),
+      'search',
+      item.query
+    );
+    sent := sent + 1;
+  end loop;
+
+  for item in
+    select books.work_id from public.books
+    left join public.reading_list on reading_list.book_id = books.id
+    where (books.details_synced_at is null or books.details_synced_at < now() - interval '1 day')
+      and books.work_id not in (select ref from public.sync_requests where kind = 'work')
+    order by reading_list.id is null, books.details_synced_at nulls first
+    limit max_works
+  loop
+    insert into public.sync_requests (request_id, kind, ref)
+    values (
+      net.http_get(
+        url := 'https://openlibrary.org/works/' || item.work_id || '.json',
+        headers := request_headers,
+        timeout_milliseconds := 30000
+      ),
+      'work',
+      item.work_id
+    );
+    sent := sent + 1;
+  end loop;
+
+  return sent;
 end;
 $$;
 
-create or replace function public.sync_books_from_open_library(max_topics integer default 50, max_details integer default 300)
+create or replace function public.apply_open_library_responses()
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public
 as $$
 declare
-  topic record;
-  book record;
-  work jsonb;
+  item record;
+  body jsonb;
   cover integer;
   changed integer;
   imported integer := 0;
   detailed integer := 0;
+  failed integer := 0;
 begin
-  for topic in select query from public.sync_topics order by synced_at nulls first limit max_topics loop
-    begin
-      insert into public.books (work_id, title, authors, author_names, first_publish_year, cover_url, synced_at)
-      select
-        replace(doc->>'key', '/works/', ''),
-        doc->>'title',
-        array(select jsonb_array_elements_text(coalesce(doc->'author_name', '[]'))),
-        array_to_string(array(select jsonb_array_elements_text(coalesce(doc->'author_name', '[]'))), ', '),
-        (doc->>'first_publish_year')::integer,
-        case when (doc->>'cover_i')::integer > 0
-          then 'https://covers.openlibrary.org/b/id/' || (doc->>'cover_i') || '-M.jpg' end,
-        clock_timestamp()
-      from jsonb_array_elements(
-        public.open_library_json(
-          '/search.json?limit=50&fields=key,title,author_name,first_publish_year,cover_i&q=' || replace(topic.query, ' ', '+')
-        )->'docs'
-      ) as doc
-      where doc->>'key' like '/works/%' and doc->>'title' is not null
-      on conflict (work_id) do update set
-        title = excluded.title,
-        authors = excluded.authors,
-        author_names = excluded.author_names,
-        first_publish_year = coalesce(excluded.first_publish_year, books.first_publish_year),
-        cover_url = coalesce(books.cover_url, excluded.cover_url),
-        synced_at = excluded.synced_at;
-      get diagnostics changed = row_count;
-      imported := imported + changed;
-      update public.sync_topics set synced_at = clock_timestamp() where query = topic.query;
-    exception when others then
-      raise warning 'Open Library search failed for %: %', topic.query, sqlerrm;
-    end;
-    perform pg_sleep(0.4);
-  end loop;
-
-  for book in
-    select books.id, books.work_id from public.books
-    left join public.reading_list on reading_list.book_id = books.id
-    order by reading_list.id is null, books.details_synced_at nulls first
-    limit max_details
+  for item in
+    select requests.request_id, requests.kind, requests.ref, responses.status_code, responses.content, responses.error_msg
+    from public.sync_requests as requests
+    join net._http_response as responses on responses.id = requests.request_id
   loop
     begin
-      work := public.open_library_json('/works/' || book.work_id || '.json');
-      cover := nullif(work->'covers'->>0, '')::integer;
-      update public.books set
-        description = coalesce(
-          case jsonb_typeof(work->'description')
-            when 'string' then work->>'description'
-            when 'object' then work->'description'->>'value'
-          end,
-          description
-        ),
-        subjects = coalesce(
-          (select array_agg(subject) from (
-            select jsonb_array_elements_text(work->'subjects') as subject limit 12
-          ) as first_subjects),
-          subjects
-        ),
-        cover_url = coalesce(
-          cover_url,
-          case when cover > 0 then 'https://covers.openlibrary.org/b/id/' || cover || '-M.jpg' end
-        ),
-        details_synced_at = clock_timestamp()
-      where id = book.id;
-      detailed := detailed + 1;
+      if item.status_code <> 200 or item.status_code is null then
+        raise exception 'status %: %', item.status_code, item.error_msg;
+      end if;
+      body := item.content::jsonb;
+
+      if item.kind = 'search' then
+        insert into public.books (work_id, title, authors, author_names, first_publish_year, cover_url, synced_at)
+        select
+          replace(doc->>'key', '/works/', ''),
+          doc->>'title',
+          array(select jsonb_array_elements_text(coalesce(doc->'author_name', '[]'))),
+          array_to_string(array(select jsonb_array_elements_text(coalesce(doc->'author_name', '[]'))), ', '),
+          (doc->>'first_publish_year')::integer,
+          case when (doc->>'cover_i')::integer > 0
+            then 'https://covers.openlibrary.org/b/id/' || (doc->>'cover_i') || '-M.jpg' end,
+          now()
+        from jsonb_array_elements(body->'docs') as doc
+        where doc->>'key' like '/works/%' and doc->>'title' is not null
+        on conflict (work_id) do update set
+          title = excluded.title,
+          authors = excluded.authors,
+          author_names = excluded.author_names,
+          first_publish_year = coalesce(excluded.first_publish_year, books.first_publish_year),
+          cover_url = coalesce(books.cover_url, excluded.cover_url),
+          synced_at = excluded.synced_at;
+        get diagnostics changed = row_count;
+        imported := imported + changed;
+        update public.sync_topics set synced_at = now() where query = item.ref;
+      else
+        cover := nullif(body->'covers'->>0, '')::integer;
+        update public.books set
+          description = coalesce(
+            case jsonb_typeof(body->'description')
+              when 'string' then body->>'description'
+              when 'object' then body->'description'->>'value'
+            end,
+            description
+          ),
+          subjects = coalesce(
+            (select array_agg(subject) from (
+              select jsonb_array_elements_text(body->'subjects') as subject limit 12
+            ) as first_subjects),
+            subjects
+          ),
+          cover_url = coalesce(
+            cover_url,
+            case when cover > 0 then 'https://covers.openlibrary.org/b/id/' || cover || '-M.jpg' end
+          ),
+          details_synced_at = now()
+        where work_id = item.ref;
+        detailed := detailed + 1;
+      end if;
     exception when others then
-      raise warning 'Open Library details failed for %: %', book.work_id, sqlerrm;
-      update public.books set details_synced_at = clock_timestamp() where id = book.id;
+      failed := failed + 1;
+      raise warning 'Open Library % request for % failed: %', item.kind, item.ref, sqlerrm;
     end;
-    perform pg_sleep(0.4);
+    delete from public.sync_requests where request_id = item.request_id;
   end loop;
 
-  return jsonb_build_object('imported', imported, 'detailed', detailed);
+  delete from public.sync_requests where created_at < now() - interval '1 hour';
+  return jsonb_build_object('imported', imported, 'detailed', detailed, 'failed', failed);
 end;
 $$;
 
-revoke execute on function public.open_library_json(text) from public, anon, authenticated;
-revoke execute on function public.sync_books_from_open_library(integer, integer) from public, anon, authenticated;
+revoke execute on function public.request_open_library_sync(integer, integer) from public, anon, authenticated;
+revoke execute on function public.apply_open_library_responses() from public, anon, authenticated;
 
-select cron.schedule(
-  'sync-books-from-open-library',
-  '0 3 * * *',
-  $$set statement_timeout = '30min'; select public.sync_books_from_open_library()$$
-);
+select cron.schedule('open-library-request', '*/5 * * * *', $$select public.request_open_library_sync()$$);
+select cron.schedule('open-library-apply', '* * * * *', $$select public.apply_open_library_responses()$$);
 
-set statement_timeout = '10min';
-select public.sync_books_from_open_library(50, 40);
+select public.request_open_library_sync(14, 60);

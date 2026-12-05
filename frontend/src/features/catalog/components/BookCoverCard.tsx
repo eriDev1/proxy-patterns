@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { BookOpen, Check, Plus } from 'lucide-react'
+import { BookOpen, Plus } from 'lucide-react'
+import { StatusIcon } from '#/features/library/components/StatusIcon'
+import { STATUS_COLORS } from '#/features/library/components/StatusControl'
 import { STATUS_LABELS } from '#/features/library/types'
 import type { LibraryBook } from '#/features/library/types'
 import { Button } from '#/ui/Button'
@@ -53,7 +55,9 @@ export function BookCoverCard({
               key={entry.status}
               className="inline-flex h-7 items-center gap-1.5 text-xs text-muted-foreground motion-safe:animate-pop"
             >
-              <Check size={13} className="text-hit" />
+              <span className={STATUS_COLORS[entry.status]}>
+                <StatusIcon status={entry.status} animate size={14} />
+              </span>
               {STATUS_LABELS[entry.status]}
             </span>
           ) : (

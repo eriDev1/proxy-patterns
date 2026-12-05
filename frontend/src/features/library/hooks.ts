@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { measureRequest } from '#/features/sources/measureRequest'
+import type { MeasuredRequest } from '#/features/sources/measureRequest'
 import { libraryApi, libraryKeys } from './api'
-import type { BookChanges } from './types'
+import type { BookChanges, LibraryBook } from './types'
+
+type LibraryData = MeasuredRequest<LibraryBook[]>
 
 export function useLibrary() {
   const query = useQuery({
@@ -15,22 +18,65 @@ export function useLibrary() {
 
 export function useLibraryActions() {
   const queryClient = useQueryClient()
-  const onSuccess = () =>
+  const refresh = () =>
     queryClient.invalidateQueries({ queryKey: libraryKeys.all })
+
+  const optimistic = async (
+    change: (books: LibraryBook[]) => LibraryBook[],
+  ) => {
+    await queryClient.cancelQueries({ queryKey: libraryKeys.all })
+    const previous = queryClient.getQueryData<LibraryData>(libraryKeys.all)
+    if (previous) {
+      queryClient.setQueryData<LibraryData>(libraryKeys.all, {
+        ...previous,
+        result: change(previous.result),
+      })
+    }
+    return { previous }
+  }
+
+  const rollback = (
+    _error: Error,
+    _variables: unknown,
+    context?: { previous?: LibraryData },
+  ) => {
+    if (context?.previous) {
+      queryClient.setQueryData(libraryKeys.all, context.previous)
+    }
+  }
 
   return {
     add: useMutation({
       mutationFn: (workId: string) => libraryApi.add(workId),
-      onSuccess,
+      onSettled: refresh,
     }),
     update: useMutation({
       mutationFn: ({ id, changes }: { id: string; changes: BookChanges }) =>
         libraryApi.update(id, changes),
-      onSuccess,
+      onMutate: ({ id, changes }) =>
+        optimistic((books) =>
+          books.map((book) =>
+            book.id === id
+              ? {
+                  ...book,
+                  ...changes,
+                  rating:
+                    changes.rating === undefined
+                      ? book.rating
+                      : (changes.rating ?? undefined),
+                }
+              : book,
+          ),
+        ),
+      onError: rollback,
+      onSettled: refresh,
     }),
     remove: useMutation({
       mutationFn: (id: string) => libraryApi.remove(id),
-      onSuccess,
+      onMutate: (id) =>
+        optimistic((books) => books.filter((book) => book.id !== id)),
+      onError: rollback,
+      onSettled: refresh,
     }),
   }
 }
