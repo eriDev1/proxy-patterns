@@ -1,5 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  stripSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { SearchSchemaInput } from '@tanstack/react-router'
 import { useState } from 'react'
+import { integer, pick } from '#/lib/search'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Play, Scale } from 'lucide-react'
 import { ResultCard } from '#/features/benchmark/ResultCard'
@@ -19,7 +25,39 @@ import { RangeField } from '#/ui/RangeField'
 import { SegmentedControl } from '#/ui/SegmentedControl'
 import { GroupedBars } from '#/ui/charts'
 
+const BENCHMARK_DEFAULTS = {
+  requests: 100,
+  concurrency: 10,
+  uniqueQueries: 10,
+  distribution: 'zipf',
+  seed: 42,
+} satisfies BenchmarkConfig
+
 export const Route = createFileRoute('/benchmark')({
+  validateSearch: (
+    search: Record<string, unknown> & SearchSchemaInput,
+  ): BenchmarkConfig => ({
+    requests: integer(search.requests, BENCHMARK_DEFAULTS.requests, 10, 500),
+    concurrency: integer(
+      search.concurrency,
+      BENCHMARK_DEFAULTS.concurrency,
+      1,
+      50,
+    ),
+    uniqueQueries: integer(
+      search.uniqueQueries,
+      BENCHMARK_DEFAULTS.uniqueQueries,
+      1,
+      20,
+    ),
+    distribution: pick(
+      search.distribution,
+      ['zipf', 'uniform'] as const,
+      BENCHMARK_DEFAULTS.distribution,
+    ),
+    seed: integer(search.seed, BENCHMARK_DEFAULTS.seed, 0),
+  }),
+  search: { middlewares: [stripSearchParams(BENCHMARK_DEFAULTS)] },
   component: BenchmarkPage,
 })
 
@@ -52,13 +90,8 @@ function ratio(a: number, b: number): string {
 }
 
 function BenchmarkPage() {
-  const [config, setConfig] = useState<BenchmarkConfig>({
-    requests: 100,
-    concurrency: 10,
-    uniqueQueries: 10,
-    distribution: 'zipf',
-    seed: 42,
-  })
+  const config: BenchmarkConfig = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
   const queryClient = useQueryClient()
   const { data: results = {} } = useQuery<Results>({
     queryKey: RESULTS_KEY,
@@ -73,7 +106,10 @@ function BenchmarkPage() {
   const [runningMode, setRunningMode] = useState<BenchmarkMode | null>(null)
 
   const update = (patch: Partial<BenchmarkConfig>) =>
-    setConfig((current) => ({ ...current, ...patch }))
+    void navigate({
+      search: (previous) => ({ ...previous, ...patch }),
+      replace: true,
+    })
 
   const benchmark = useMutation({
     mutationFn: async (modes: BenchmarkMode[]) => {

@@ -1,4 +1,4 @@
-import { FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
+import { FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { HttpError } from '../../shared/HttpError';
 import { AuthService } from './AuthService';
 import { accessTokenOf } from './sessionCookies';
@@ -10,7 +10,7 @@ declare module 'fastify' {
   }
 }
 
-export type Authenticate = preHandlerAsyncHookHandler;
+export type Authenticate = onRequestAsyncHookHandler;
 
 export function authenticateWith(auth: AuthService): Authenticate {
   return async (request) => {

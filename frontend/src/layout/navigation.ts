@@ -1,6 +1,8 @@
 import {
   Activity,
+  BellRing,
   BookMarked,
+  Bookmark,
   Compass,
   FlaskConical,
   BookOpen,
@@ -14,6 +16,8 @@ import type { LucideIcon } from 'lucide-react'
 export type AppPath =
   | '/'
   | '/library'
+  | '/bookmarks'
+  | '/reminders'
   | '/monitor'
   | '/chain'
   | '/lab'
@@ -48,6 +52,18 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'My library',
         icon: BookMarked,
         description: 'Books you saved, with status and rating',
+      },
+      {
+        to: '/bookmarks',
+        label: 'Bookmarks',
+        icon: Bookmark,
+        description: 'Pages you saved while reading',
+      },
+      {
+        to: '/reminders',
+        label: 'Reminders',
+        icon: BellRing,
+        description: 'Nudges to keep reading',
       },
     ],
   },

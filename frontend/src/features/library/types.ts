@@ -6,6 +6,8 @@ export interface LibraryBook extends Book {
   id: string
   status: ReadingStatus
   rating?: number
+  progressPage?: number
+  pageCount?: number
   addedAt: string
   updatedAt: string
 }

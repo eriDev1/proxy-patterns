@@ -16,6 +16,10 @@ import { BookRepository } from '../src/modules/catalog/BookRepository';
 import { Book, CatalogPage, CatalogQuery } from '../src/modules/catalog/types';
 import { LibraryRepository } from '../src/modules/library/LibraryRepository';
 import { BookChanges, LibraryEntry, LibraryQuery } from '../src/modules/library/types';
+import { BookmarkRepository } from '../src/modules/bookmarks/BookmarkRepository';
+import { Bookmark, BookmarkQuery, NewBookmark } from '../src/modules/bookmarks/types';
+import { ReminderRepository } from '../src/modules/reminders/ReminderRepository';
+import { DueReminder, NewReminder, Reminder } from '../src/modules/reminders/types';
 import { HttpError } from '../src/shared/HttpError';
 
 export class FakeClock implements Clock {
@@ -93,9 +97,11 @@ export class InMemoryBooks implements BookRepository {
 
   constructor(readonly books: Book[] = [book('OL27482W', 'The Hobbit'), book('OL893414W', 'Dune')]) {}
 
-  async search({ search }: CatalogQuery): Promise<CatalogPage> {
+  async search({ search, free }: CatalogQuery): Promise<CatalogPage> {
     this.searches += 1;
-    const items = this.books.filter((candidate) => candidate.title.toLowerCase().includes(search));
+    const items = this.books.filter(
+      (candidate) => candidate.title.toLowerCase().includes(search) && (!free || candidate.gutenbergId !== undefined)
+    );
     return { items, total: items.length };
   }
 
@@ -207,5 +213,76 @@ export class InMemoryHistory implements HistoryRepository {
       this.failNext = false;
       throw new Error('relation does not exist');
     }
+  }
+}
+
+export class InMemoryBookmarks implements BookmarkRepository {
+  bookmarks: (Bookmark & { userId: string })[] = [];
+  listCalls = 0;
+
+  async list({ userId, workId }: BookmarkQuery): Promise<Bookmark[]> {
+    this.listCalls += 1;
+    return this.bookmarks.filter((mark) => mark.userId === userId && (!workId || mark.workId === workId));
+  }
+
+  async add(userId: string, { workId, page, note }: NewBookmark): Promise<Bookmark> {
+    if (workId === 'OL1W') throw new HttpError(404, 'not in catalogue');
+    const bookmark = {
+      userId,
+      id: `00000000-0000-4000-8000-${String(this.bookmarks.length).padStart(12, '0')}`,
+      workId,
+      title: 'The Hobbit',
+      page,
+      note,
+      createdAt: '2026-12-05T00:00:00.000Z',
+    };
+    this.bookmarks.push(bookmark);
+    return bookmark;
+  }
+
+  async remove(userId: string, id: string): Promise<boolean> {
+    const before = this.bookmarks.length;
+    this.bookmarks = this.bookmarks.filter((mark) => !(mark.id === id && mark.userId === userId));
+    return this.bookmarks.length < before;
+  }
+}
+
+export class InMemoryReminders implements ReminderRepository {
+  reminders: DueReminder[] = [];
+
+  async list(userId: string): Promise<Reminder[]> {
+    return this.reminders.filter((reminder) => reminder.userId === userId);
+  }
+
+  async create(userId: string, reminder: NewReminder): Promise<Reminder> {
+    const created = { ...reminder, userId, id: `r${this.reminders.length + 1}` };
+    this.reminders.push(created);
+    return created;
+  }
+
+  async remove(userId: string, id: string): Promise<boolean> {
+    const before = this.reminders.length;
+    this.reminders = this.reminders.filter((reminder) => !(reminder.id === id && reminder.userId === userId));
+    return this.reminders.length < before;
+  }
+
+  async due(now: Date, limit: number): Promise<DueReminder[]> {
+    return this.reminders
+      .filter((reminder) => !reminder.deliveredAt && Date.parse(reminder.remindAt) <= now.getTime())
+      .slice(0, limit);
+  }
+
+  async markDelivered(id: string, at: Date): Promise<void> {
+    this.find(id).deliveredAt = at.toISOString();
+  }
+
+  async reschedule(id: string, remindAt: Date): Promise<void> {
+    this.find(id).remindAt = remindAt.toISOString();
+  }
+
+  private find(id: string): DueReminder {
+    const reminder = this.reminders.find((candidate) => candidate.id === id);
+    if (!reminder) throw new Error(`no reminder ${id}`);
+    return reminder;
   }
 }

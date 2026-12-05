@@ -6,6 +6,7 @@ export interface Book {
   firstPublishYear?: number
   description?: string
   subjects: string[]
+  gutenbergId?: string
   syncedAt?: string
 }
 

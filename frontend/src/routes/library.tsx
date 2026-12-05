@@ -1,5 +1,11 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import {
+  Link,
+  createFileRoute,
+  stripSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { SearchSchemaInput } from '@tanstack/react-router'
+import { pick } from '#/lib/search'
 import { BookOpen, Trash2 } from 'lucide-react'
 import { RatingStars } from '#/features/library/components/RatingStars'
 import { StatusControl } from '#/features/library/components/StatusControl'
@@ -13,11 +19,17 @@ import { ErrorMessage } from '#/ui/ErrorMessage'
 import { PageHeader } from '#/ui/PageHeader'
 import { SegmentedControl } from '#/ui/SegmentedControl'
 
+type Filter = 'all' | ReadingStatus
+
+const FILTERS: readonly Filter[] = ['all', 'to_read', 'reading', 'done']
+
 export const Route = createFileRoute('/library')({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({
+    status: pick(search.status, FILTERS, 'all'),
+  }),
+  search: { middlewares: [stripSearchParams({ status: 'all' })] },
   component: LibraryPage,
 })
-
-type Filter = 'all' | ReadingStatus
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleString([], {
@@ -31,7 +43,9 @@ function formatDate(value: string): string {
 function LibraryPage() {
   const library = useLibrary()
   const { update, remove } = useLibraryActions()
-  const [filter, setFilter] = useState<Filter>('all')
+  const { status: filter } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const setFilter = (status: Filter) => void navigate({ search: { status } })
 
   const books = library.books
   const visible =
@@ -128,8 +142,36 @@ function LibraryPage() {
                         .filter(Boolean)
                         .join(' · ')}
                     </div>
+                    {book.progressPage && book.pageCount ? (
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="h-1 w-28 overflow-hidden rounded-full bg-paper">
+                          <div
+                            className="h-full rounded-full bg-primary"
+                            style={{
+                              width: `${(book.progressPage / book.pageCount) * 100}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {Math.round(
+                            (book.progressPage / book.pageCount) * 100,
+                          )}
+                          %
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
                 </Link>
+                {book.progressPage ? (
+                  <Link
+                    to="/read/$workId"
+                    params={{ workId: book.workId }}
+                    search={{ page: book.progressPage }}
+                    className="text-sm text-primary hover:underline"
+                  >
+                    Continue
+                  </Link>
+                ) : null}
                 <StatusControl
                   value={book.status}
                   onChange={(status) =>

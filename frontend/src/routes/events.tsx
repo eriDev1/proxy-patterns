@@ -3,8 +3,14 @@ import type {
   CacheEvent,
   CacheEventType,
 } from '#/features/sources/types'
-import { createFileRoute } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  stripSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { SearchSchemaInput } from '@tanstack/react-router'
 import { useState } from 'react'
+import { pick } from '#/lib/search'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { History, Pause, Play } from 'lucide-react'
 import { eventAppearance } from '#/features/events/eventAppearance'
@@ -18,10 +24,6 @@ import { PageHeader } from '#/ui/PageHeader'
 import { SegmentedControl } from '#/ui/SegmentedControl'
 import { cn } from '#/ui/cn'
 
-export const Route = createFileRoute('/events')({
-  component: EventsPage,
-})
-
 type SourceFilter = 'all' | SourceName
 
 const SOURCE_OPTIONS = [
@@ -29,9 +31,29 @@ const SOURCE_OPTIONS = [
   { value: 'catalog', label: 'Catalogue' },
   { value: 'book', label: 'Book details' },
   { value: 'library', label: 'Library' },
+  { value: 'text', label: 'Book text' },
+  { value: 'bookmarks', label: 'Bookmarks' },
 ] as const
 
 const TYPES = Object.keys(eventAppearance) as CacheEventType[]
+
+const EVENT_DEFAULTS = { source: 'all' as SourceFilter, hide: '' }
+
+export const Route = createFileRoute('/events')({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({
+    source: pick(
+      search.source,
+      SOURCE_OPTIONS.map((option) => option.value),
+      EVENT_DEFAULTS.source,
+    ),
+    hide: String(search.hide ?? '')
+      .split(',')
+      .filter((type) => TYPES.some((known) => known === type))
+      .join(','),
+  }),
+  search: { middlewares: [stripSearchParams(EVENT_DEFAULTS)] },
+  component: EventsPage,
+})
 
 function formatTime(timestamp: number): string {
   const date = new Date(timestamp)
@@ -40,8 +62,12 @@ function formatTime(timestamp: number): string {
 
 function EventsPage() {
   const { events, connected } = useEventStream()
-  const [source, setSource] = useState<SourceFilter>('all')
-  const [hidden, setHidden] = useState<Set<CacheEventType>>(new Set())
+  const search = Route.useSearch()
+  const source = search.source
+  const hidden = new Set(search.hide.split(',').filter(Boolean))
+  const navigate = useNavigate({ from: Route.fullPath })
+  const setSource = (next: SourceFilter) =>
+    void navigate({ search: (previous) => ({ ...previous, source: next }) })
   const [frozen, setFrozen] = useState<CacheEvent[] | null>(null)
   const [before, setBefore] = useState<number>()
   const live = frozen ?? events
@@ -75,13 +101,14 @@ function EventsPage() {
     else void older.fetchNextPage()
   }
 
-  const toggleType = (type: CacheEventType) =>
-    setHidden((current) => {
-      const next = new Set(current)
-      if (next.has(type)) next.delete(type)
-      else next.add(type)
-      return next
+  const toggleType = (type: CacheEventType) => {
+    const next = new Set(hidden)
+    if (next.has(type)) next.delete(type)
+    else next.add(type)
+    void navigate({
+      search: (previous) => ({ ...previous, hide: [...next].join(',') }),
     })
+  }
 
   return (
     <div className="mx-auto max-w-7xl">

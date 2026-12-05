@@ -1,5 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useCallback, useState } from 'react'
+import {
+  createFileRoute,
+  stripSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { SearchSchemaInput } from '@tanstack/react-router'
+import { pick } from '#/lib/search'
+import { useCallback } from 'react'
 import { ArrowDown, RotateCcw, Trash2 } from 'lucide-react'
 import { LayerCard } from '#/features/chain/LayerCard'
 import { builderCode } from '#/features/chain/builderCode'
@@ -9,6 +15,7 @@ import {
   useSourceActions,
   useWarmer,
 } from '#/features/sources/hooks'
+import { SOURCE_NAMES } from '#/features/sources/types'
 import type { SourceName } from '#/features/sources/types'
 import { Button } from '#/ui/Button'
 import { formatMs } from '#/lib/format'
@@ -17,6 +24,12 @@ import { ErrorMessage } from '#/ui/ErrorMessage'
 import { PageHeader } from '#/ui/PageHeader'
 
 export const Route = createFileRoute('/chain')({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({
+    source: pick(search.source, SOURCE_NAMES, 'library'),
+  }),
+  search: {
+    middlewares: [stripSearchParams({ source: 'library' })],
+  },
   component: ProxyChainPage,
 })
 
@@ -40,7 +53,10 @@ const REASONS = [
 ]
 
 function ProxyChainPage() {
-  const [sourceName, setSourceName] = useState<SourceName>('library')
+  const { source: sourceName } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const setSourceName = (source: SourceName) =>
+    void navigate({ search: { source } })
   const { source, error } = useSource(sourceName)
   const { configure, clearCache, resetStats } = useSourceActions(sourceName)
   const warmer = useWarmer().data

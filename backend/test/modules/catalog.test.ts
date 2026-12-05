@@ -4,10 +4,14 @@ import { ProxyChain } from '../../src/kit/ProxyChain';
 import { BookDetailsFetcher } from '../../src/modules/catalog/BookDetailsFetcher';
 import { CatalogSearchFetcher } from '../../src/modules/catalog/CatalogSearchFetcher';
 import { catalogRoutes } from '../../src/modules/catalog/catalog.routes';
-import { InMemoryBooks, testContext } from '../fakes';
+import { InMemoryBooks, book, testContext } from '../fakes';
 
 async function setup() {
-  const repository = new InMemoryBooks();
+  const repository = new InMemoryBooks([
+    book('OL27482W', 'The Hobbit'),
+    book('OL893414W', 'Dune'),
+    { ...book('OL66554W', 'Pride and Prejudice'), gutenbergId: '1342' },
+  ]);
   const info = (name: string) => ({ name, label: name, description: '' });
   const { context } = testContext('catalog');
   const search = new ProxyChain(info('catalog'), new CatalogSearchFetcher(repository), context)
@@ -31,6 +35,17 @@ describe('catalog routes', () => {
     expect(first.json()).toEqual(second.json());
     expect(first.json().items.map((book: { title: string }) => book.title)).toEqual(['Dune']);
     expect(repository.searches).toBe(1);
+  });
+
+  it('filters to books with free full text, cached under its own key', async () => {
+    const { server, repository } = await setup();
+    const free = await server.inject('/catalog/search?q=&free=true');
+    const all = await server.inject('/catalog/search?q=&free=false');
+    await server.inject('/catalog/search?q=&free=true');
+
+    expect(free.json().items.map((found: { title: string }) => found.title)).toEqual(['Pride and Prejudice']);
+    expect(all.json().total).toBe(3);
+    expect(repository.searches).toBe(2);
   });
 
   it('answers 404 for a book outside the catalogue and 400 for an invalid id', async () => {

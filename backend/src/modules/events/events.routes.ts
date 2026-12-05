@@ -1,11 +1,15 @@
 import { FastifyPluginAsync } from 'fastify';
 import { CACHE_EVENT_TYPES } from '../../kit/events/CacheEvent';
 import { EventBus } from '../../kit/events/EventBus';
+import { Notifier } from '../../kit/events/Notifier';
+import { userOf } from '../auth/authenticate';
 import { HistoryRepository } from '../history/HistoryRepository';
 import { EventPageQuery } from '../history/types';
+import { ReminderNotification } from '../reminders/types';
 
 export interface EventRouteOptions {
   bus: EventBus;
+  notifier: Notifier<ReminderNotification>;
   repository: HistoryRepository;
   corsOrigin: string;
 }
@@ -36,7 +40,10 @@ const recentSchema = {
   },
 } as const;
 
-export const eventRoutes: FastifyPluginAsync<EventRouteOptions> = async (app, { bus, repository, corsOrigin }) => {
+export const eventRoutes: FastifyPluginAsync<EventRouteOptions> = async (
+  app,
+  { bus, notifier, repository, corsOrigin }
+) => {
   app.get<{ Querystring: EventPageQuery }>('/', { schema: pageSchema }, (request) => repository.events(request.query));
 
   app.get<{ Querystring: { after: number; source?: string; limit: number } }>(
@@ -58,10 +65,14 @@ export const eventRoutes: FastifyPluginAsync<EventRouteOptions> = async (app, { 
     const unsubscribe = bus.subscribe({
       notify: (event) => reply.raw.write(`id: ${event.id}\nevent: cache\ndata: ${JSON.stringify(event)}\n\n`),
     });
+    const stopNotifications = notifier.subscribe(userOf(request).id, (notification) =>
+      reply.raw.write(`event: notification\ndata: ${JSON.stringify(notification)}\n\n`)
+    );
     const heartbeat = setInterval(() => reply.raw.write(': heartbeat\n\n'), HEARTBEAT_MS);
     request.raw.on('close', () => {
       clearInterval(heartbeat);
       unsubscribe();
+      stopNotifications();
     });
   });
 };

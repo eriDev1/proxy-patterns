@@ -40,7 +40,7 @@ async function app() {
   await server.register(cookie);
   await server.register(authRoutes, { prefix: '/auth', service: auth, authenticate, secureCookies: true });
   await server.register(async (api) => {
-    api.addHook('preHandler', authenticate);
+    api.addHook('onRequest', authenticate);
     api.get('/private', async (request) => userOf(request));
   });
   return server;

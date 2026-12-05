@@ -5,7 +5,7 @@ import { Book, BOOK_COLUMNS } from '../catalog/types';
 import { LibraryRepository } from './LibraryRepository';
 import { BookChanges, LibraryEntry, LibraryQuery } from './types';
 
-const ENTRY_COLUMNS = `id,status,rating,added_at,updated_at,book:books(${BOOK_COLUMNS})`;
+const ENTRY_COLUMNS = `id,status,rating,progress_page,page_count,added_at,updated_at,book:books(${BOOK_COLUMNS})`;
 const UNIQUE_VIOLATION = '23505';
 
 type EntryRow = Record<string, unknown> & { book: Record<string, unknown> };

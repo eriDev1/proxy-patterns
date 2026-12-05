@@ -1,6 +1,23 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import {
+  Link,
+  createFileRoute,
+  stripSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { SearchSchemaInput } from '@tanstack/react-router'
+import { flag } from '#/lib/search'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, BookOpen, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  BellPlus,
+  BookOpen,
+  BookOpenText,
+  Plus,
+  Trash2,
+} from 'lucide-react'
+import { useBookmarks } from '#/features/bookmarks/hooks'
+import { ReminderForm } from '#/features/reminders/ReminderForm'
+import { Modal } from '#/ui/Modal'
 import { bookPreview, bookQuery } from '#/features/catalog/queries'
 import { RatingStars } from '#/features/library/components/RatingStars'
 import { StatusControl } from '#/features/library/components/StatusControl'
@@ -12,6 +29,10 @@ import { Card } from '#/ui/Card'
 import { ErrorMessage } from '#/ui/ErrorMessage'
 
 export const Route = createFileRoute('/book/$workId')({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({
+    remind: flag(search.remind),
+  }),
+  search: { middlewares: [stripSearchParams({ remind: false })] },
   component: BookPage,
 })
 
@@ -23,6 +44,13 @@ function BookPage() {
 
   const queryClient = useQueryClient()
   const details = useQuery(bookQuery(workId))
+  const { remind: reminding } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const setReminding = (remind: boolean) =>
+    void navigate({ search: { remind }, replace: !remind })
+  const bookmarks = (useBookmarks().data ?? []).filter(
+    (bookmark) => bookmark.workId === workId,
+  )
 
   const book = details.data?.result ?? bookPreview(queryClient, workId)
 
@@ -109,9 +137,66 @@ function BookPage() {
               )}
             </Card>
 
+            <div className="flex flex-wrap gap-2">
+              {book.gutenbergId ? (
+                <Link
+                  to="/read/$workId"
+                  params={{ workId }}
+                  search={{ page: entry?.progressPage ?? 1 }}
+                  className="inline-flex h-8 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+                >
+                  <BookOpenText size={14} />
+                  {entry?.progressPage
+                    ? `Continue reading · page ${entry.progressPage} of ${entry.pageCount}`
+                    : 'Read the book'}
+                </Link>
+              ) : (
+                <span className="inline-flex h-8 items-center text-xs text-muted-foreground">
+                  The full text is not free for this book
+                </span>
+              )}
+              <Button variant="secondary" onClick={() => setReminding(true)}>
+                <BellPlus size={14} /> Remind me
+              </Button>
+            </div>
+
             <ErrorMessage
               message={add.error?.message ?? update.error?.message}
             />
+
+            {bookmarks.length > 0 && (
+              <Card title="Your bookmarks" bodyClassName="px-5 pb-4 pt-2">
+                <ul className="space-y-2">
+                  {bookmarks.map((bookmark) => (
+                    <li key={bookmark.id} className="flex gap-3 text-sm">
+                      <Link
+                        to="/read/$workId"
+                        params={{ workId }}
+                        search={{ page: bookmark.page }}
+                        className="shrink-0 text-primary tabular-nums hover:underline"
+                      >
+                        p. {bookmark.page}
+                      </Link>
+                      <span className="text-foreground">
+                        {bookmark.note || 'No note'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+
+            <Modal
+              open={reminding}
+              onClose={() => setReminding(false)}
+              title="Remind me to read"
+            >
+              <ReminderForm
+                workId={workId}
+                defaultMessage={`Read ${book.title}`}
+                onDone={() => setReminding(false)}
+              />
+            </Modal>
 
             {details.isPending && (
               <div className="space-y-2" aria-label="Loading the description">

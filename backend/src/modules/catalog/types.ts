@@ -6,10 +6,11 @@ export interface Book {
   firstPublishYear?: number;
   description?: string;
   subjects: string[];
+  gutenbergId?: string;
   syncedAt?: string;
 }
 
-export type CatalogQuery = { search: string; page: number };
+export type CatalogQuery = { search: string; page: number; free?: boolean };
 
 export interface CatalogPage {
   items: Book[];
@@ -18,4 +19,5 @@ export interface CatalogPage {
 
 export type BookQuery = { workId: string };
 
-export const BOOK_COLUMNS = 'work_id,title,authors,cover_url,first_publish_year,description,subjects,synced_at';
+export const BOOK_COLUMNS =
+  'work_id,title,authors,cover_url,first_publish_year,description,subjects,gutenberg_id,synced_at';

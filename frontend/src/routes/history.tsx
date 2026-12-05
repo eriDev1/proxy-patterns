@@ -1,9 +1,15 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import {
+  createFileRoute,
+  stripSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { SearchSchemaInput } from '@tanstack/react-router'
+import { pick } from '#/lib/search'
 import { useQuery } from '@tanstack/react-query'
 import { historyApi, historyKeys } from '#/features/history/api'
 import { bucketMetrics, summarize } from '#/features/history/bucketMetrics'
 import { SourcePicker } from '#/features/sources/SourcePicker'
+import { SOURCE_NAMES } from '#/features/sources/types'
 import type { SourceName } from '#/features/sources/types'
 import { formatMs, formatPercent } from '#/lib/format'
 import { useNow } from '#/lib/useNow'
@@ -15,11 +21,21 @@ import { PageHeader } from '#/ui/PageHeader'
 import { SegmentedControl } from '#/ui/SegmentedControl'
 import { StatCard } from '#/ui/StatCard'
 
+type Range = '60' | '1440'
+
+const HISTORY_DEFAULTS = {
+  source: 'catalog' as SourceName,
+  range: '60' as Range,
+}
+
 export const Route = createFileRoute('/history')({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({
+    source: pick(search.source, SOURCE_NAMES, HISTORY_DEFAULTS.source),
+    range: pick(search.range, ['60', '1440'] as const, HISTORY_DEFAULTS.range),
+  }),
+  search: { middlewares: [stripSearchParams(HISTORY_DEFAULTS)] },
   component: HistoryPage,
 })
-
-type Range = '60' | '1440'
 
 const RANGES = [
   { value: '60', label: 'Last hour' },
@@ -38,8 +54,12 @@ function formatDate(value: string): string {
 }
 
 function HistoryPage() {
-  const [source, setSource] = useState<SourceName>('catalog')
-  const [range, setRange] = useState<Range>('60')
+  const { source, range } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const setSource = (next: SourceName) =>
+    void navigate({ search: (previous) => ({ ...previous, source: next }) })
+  const setRange = (next: Range) =>
+    void navigate({ search: (previous) => ({ ...previous, range: next }) })
   const minutes = Number(range)
   const now = useNow(REFRESH_MS)
 

@@ -13,6 +13,7 @@ const searchSchema = {
     properties: {
       q: { type: 'string', maxLength: 100, default: '' },
       page: { type: 'integer', minimum: 1, maximum: 100, default: 1 },
+      free: { type: 'boolean', default: false },
     },
   },
 } as const;
@@ -22,8 +23,12 @@ const bookSchema = {
 } as const;
 
 export const catalogRoutes: FastifyPluginAsync<CatalogRouteOptions> = async (app, { search, books }) => {
-  app.get<{ Querystring: { q: string; page: number } }>('/search', { schema: searchSchema }, (request) =>
-    search.fetch({ search: request.query.q.trim().toLowerCase(), page: request.query.page })
+  app.get<{ Querystring: { q: string; page: number; free: boolean } }>('/search', { schema: searchSchema }, (request) =>
+    search.fetch({
+      search: request.query.q.trim().toLowerCase(),
+      page: request.query.page,
+      free: request.query.free || undefined,
+    })
   );
   app.get<{ Params: BookQuery }>('/books/:workId', { schema: bookSchema }, (request) =>
     books.fetch({ workId: request.params.workId })

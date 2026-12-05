@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Plus } from 'lucide-react'
+import { BookOpen, BookOpenText, Plus } from 'lucide-react'
 import { StatusIcon } from '#/features/library/components/StatusIcon'
 import { STATUS_COLORS } from '#/features/library/components/StatusControl'
 import { STATUS_LABELS } from '#/features/library/types'
@@ -32,7 +32,12 @@ export function BookCoverCard({
       className="group flex flex-col overflow-hidden rounded-lg border border-line bg-card transition-colors hover:border-line-secondary"
     >
       <Link to="/book/$workId" params={{ workId }} className="block">
-        <div className="grid aspect-[2/3] place-items-center overflow-hidden bg-paper">
+        <div className="relative grid aspect-[2/3] place-items-center overflow-hidden bg-paper">
+          {book.gutenbergId && (
+            <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-sm bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
+              <BookOpenText size={11} /> Free
+            </span>
+          )}
           {book.coverUrl ? (
             <img
               src={book.coverUrl}

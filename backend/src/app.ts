@@ -7,6 +7,14 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { authenticateWith } from './modules/auth/authenticate';
 import { RateLimitError } from './kit/RateLimitError';
 import { EventBus } from './kit/events/EventBus';
+import { Notifier } from './kit/events/Notifier';
+import { BookmarkService } from './modules/bookmarks/BookmarkService';
+import { bookmarkRoutes } from './modules/bookmarks/bookmarks.routes';
+import { ReaderService } from './modules/reader/ReaderService';
+import { readerRoutes } from './modules/reader/reader.routes';
+import { ReminderService } from './modules/reminders/ReminderService';
+import { reminderRoutes } from './modules/reminders/reminders.routes';
+import { ReminderNotification } from './modules/reminders/types';
 import { BenchmarkService } from './modules/benchmark/BenchmarkService';
 import { benchmarkRoutes } from './modules/benchmark/benchmark.routes';
 import { eventRoutes } from './modules/events/events.routes';
@@ -25,6 +33,10 @@ export interface AppDependencies {
   search: DataFetcher<CatalogQuery, CatalogPage>;
   books: DataFetcher<BookQuery, Book>;
   library: LibraryService;
+  reader: ReaderService;
+  bookmarks: BookmarkService;
+  reminders: ReminderService;
+  notifier: Notifier<ReminderNotification>;
   sources: SourcesService;
   benchmark: BenchmarkService;
   history: HistoryRepository;
@@ -34,7 +46,21 @@ export interface AppDependencies {
 }
 
 export async function buildApp(dependencies: AppDependencies): Promise<FastifyInstance> {
-  const { auth, bus, search, books, library, sources, benchmark, history, corsOrigin } = dependencies;
+  const {
+    auth,
+    bus,
+    search,
+    books,
+    library,
+    reader,
+    bookmarks,
+    reminders,
+    notifier,
+    sources,
+    benchmark,
+    history,
+    corsOrigin,
+  } = dependencies;
   const app = Fastify({ logger: dependencies.logger ?? false, disableRequestLogging: true });
 
   await app.register(cookie);
@@ -57,11 +83,14 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
     secureCookies: dependencies.secureCookies ?? false,
   });
   await app.register(async (api) => {
-    api.addHook('preHandler', authenticate);
+    api.addHook('onRequest', authenticate);
     await api.register(catalogRoutes, { prefix: '/catalog', search, books });
     await api.register(libraryRoutes, { prefix: '/library', service: library });
+    await api.register(readerRoutes, { prefix: '/reader', service: reader });
+    await api.register(bookmarkRoutes, { prefix: '/bookmarks', service: bookmarks });
+    await api.register(reminderRoutes, { prefix: '/reminders', service: reminders });
     await api.register(sourceRoutes, { prefix: '/sources', service: sources });
-    await api.register(eventRoutes, { prefix: '/events', bus, repository: history, corsOrigin });
+    await api.register(eventRoutes, { prefix: '/events', bus, notifier, repository: history, corsOrigin });
     await api.register(historyRoutes, { prefix: '/history', repository: history });
     await api.register(benchmarkRoutes, { prefix: '/benchmark', service: benchmark });
   });

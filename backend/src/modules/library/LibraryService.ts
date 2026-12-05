@@ -21,6 +21,14 @@ export class LibraryService {
     return this.changed(userId, await this.repository.update(userId, id, changes));
   }
 
+  async saveProgress(userId: string, workId: string, page: number, pageCount: number): Promise<void> {
+    const entry =
+      (await this.list(userId)).find((candidate) => candidate.workId === workId) ?? (await this.add(userId, workId));
+    if (entry.progressPage === page && entry.pageCount === pageCount) return;
+    const status = entry.status === 'to_read' ? 'reading' : entry.status;
+    await this.update(userId, entry.id, { progressPage: page, pageCount, status });
+  }
+
   async remove(userId: string, id: string): Promise<void> {
     await this.changed(userId, (await this.repository.remove(userId, id)) || undefined);
   }

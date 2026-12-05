@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as RemindersRouteImport } from './routes/reminders'
 import { Route as MonitorRouteImport } from './routes/monitor'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LibraryRouteImport } from './routes/library'
@@ -17,13 +18,20 @@ import { Route as LabRouteImport } from './routes/lab'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as ChainRouteImport } from './routes/chain'
+import { Route as BookmarksRouteImport } from './routes/bookmarks'
 import { Route as BenchmarkRouteImport } from './routes/benchmark'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ReadWorkIdRouteImport } from './routes/read.$workId'
 import { Route as BookWorkIdRouteImport } from './routes/book.$workId'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RemindersRoute = RemindersRouteImport.update({
+  id: '/reminders',
+  path: '/reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MonitorRoute = MonitorRouteImport.update({
@@ -61,6 +69,11 @@ const ChainRoute = ChainRouteImport.update({
   path: '/chain',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BookmarksRoute = BookmarksRouteImport.update({
+  id: '/bookmarks',
+  path: '/bookmarks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BenchmarkRoute = BenchmarkRouteImport.update({
   id: '/benchmark',
   path: '/benchmark',
@@ -69,6 +82,11 @@ const BenchmarkRoute = BenchmarkRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadWorkIdRoute = ReadWorkIdRouteImport.update({
+  id: '/read/$workId',
+  path: '/read/$workId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookWorkIdRoute = BookWorkIdRouteImport.update({
@@ -80,6 +98,7 @@ const BookWorkIdRoute = BookWorkIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
+  '/bookmarks': typeof BookmarksRoute
   '/chain': typeof ChainRoute
   '/events': typeof EventsRoute
   '/history': typeof HistoryRoute
@@ -87,12 +106,15 @@ export interface FileRoutesByFullPath {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
+  '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
+  '/read/$workId': typeof ReadWorkIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
+  '/bookmarks': typeof BookmarksRoute
   '/chain': typeof ChainRoute
   '/events': typeof EventsRoute
   '/history': typeof HistoryRoute
@@ -100,13 +122,16 @@ export interface FileRoutesByTo {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
+  '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
+  '/read/$workId': typeof ReadWorkIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
+  '/bookmarks': typeof BookmarksRoute
   '/chain': typeof ChainRoute
   '/events': typeof EventsRoute
   '/history': typeof HistoryRoute
@@ -114,14 +139,17 @@ export interface FileRoutesById {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
+  '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
+  '/read/$workId': typeof ReadWorkIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/benchmark'
+    | '/bookmarks'
     | '/chain'
     | '/events'
     | '/history'
@@ -129,12 +157,15 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/monitor'
+    | '/reminders'
     | '/settings'
     | '/book/$workId'
+    | '/read/$workId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/benchmark'
+    | '/bookmarks'
     | '/chain'
     | '/events'
     | '/history'
@@ -142,12 +173,15 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/monitor'
+    | '/reminders'
     | '/settings'
     | '/book/$workId'
+    | '/read/$workId'
   id:
     | '__root__'
     | '/'
     | '/benchmark'
+    | '/bookmarks'
     | '/chain'
     | '/events'
     | '/history'
@@ -155,13 +189,16 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/monitor'
+    | '/reminders'
     | '/settings'
     | '/book/$workId'
+    | '/read/$workId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BenchmarkRoute: typeof BenchmarkRoute
+  BookmarksRoute: typeof BookmarksRoute
   ChainRoute: typeof ChainRoute
   EventsRoute: typeof EventsRoute
   HistoryRoute: typeof HistoryRoute
@@ -169,8 +206,10 @@ export interface RootRouteChildren {
   LibraryRoute: typeof LibraryRoute
   LoginRoute: typeof LoginRoute
   MonitorRoute: typeof MonitorRoute
+  RemindersRoute: typeof RemindersRoute
   SettingsRoute: typeof SettingsRoute
   BookWorkIdRoute: typeof BookWorkIdRoute
+  ReadWorkIdRoute: typeof ReadWorkIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -180,6 +219,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reminders': {
+      id: '/reminders'
+      path: '/reminders'
+      fullPath: '/reminders'
+      preLoaderRoute: typeof RemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/monitor': {
@@ -231,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChainRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bookmarks': {
+      id: '/bookmarks'
+      path: '/bookmarks'
+      fullPath: '/bookmarks'
+      preLoaderRoute: typeof BookmarksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/benchmark': {
       id: '/benchmark'
       path: '/benchmark'
@@ -243,6 +296,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/read/$workId': {
+      id: '/read/$workId'
+      path: '/read/$workId'
+      fullPath: '/read/$workId'
+      preLoaderRoute: typeof ReadWorkIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/book/$workId': {
@@ -258,6 +318,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BenchmarkRoute: BenchmarkRoute,
+  BookmarksRoute: BookmarksRoute,
   ChainRoute: ChainRoute,
   EventsRoute: EventsRoute,
   HistoryRoute: HistoryRoute,
@@ -265,8 +326,10 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryRoute: LibraryRoute,
   LoginRoute: LoginRoute,
   MonitorRoute: MonitorRoute,
+  RemindersRoute: RemindersRoute,
   SettingsRoute: SettingsRoute,
   BookWorkIdRoute: BookWorkIdRoute,
+  ReadWorkIdRoute: ReadWorkIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

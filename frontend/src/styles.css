@@ -11,6 +11,11 @@
   --animate-star: star 360ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-drift: drift 60s linear infinite;
   --animate-rise: rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-packet: packet 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-shield: shield 1.8s ease-out infinite;
+  --animate-leaf: leaf 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  --animate-step: step 7.2s linear infinite;
+  --animate-float: float 3.6s ease-in-out infinite;
 
   --font-sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -159,5 +164,64 @@ input[type='range'] {
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+
+@keyframes packet {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  10%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(160px);
+  }
+}
+
+@keyframes shield {
+  0%,
+  35% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes leaf {
+  0%,
+  55% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes step {
+  0%,
+  30% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  33%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-4px);
   }
 }

@@ -4,6 +4,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { apiUrl, refreshSession } from '#/lib/http'
 import { sourceKeys, sourcesApi } from '#/features/sources/api'
 import type { CacheEvent } from '#/features/sources/types'
+import { reminderKeys } from '#/features/reminders/api'
+import type { ReminderNotification } from '#/features/reminders/api'
+import { useToast } from '#/ui/Toast'
 
 interface EventStreamValue {
   events: CacheEvent[]
@@ -17,7 +20,7 @@ const RETRY_MS = 2_000
 async function readStream(
   signal: AbortSignal,
   onOpen: () => void,
-  onEvent: (event: CacheEvent) => void,
+  onMessage: (name: string, data: string) => void,
 ): Promise<void> {
   const response = await fetch(`${apiUrl()}/events/stream`, {
     signal,
@@ -35,8 +38,10 @@ async function readStream(
     const messages = buffer.split('\n\n')
     buffer = messages.pop() ?? ''
     for (const message of messages) {
-      const data = message.split('\n').find((line) => line.startsWith('data: '))
-      if (data) onEvent(JSON.parse(data.slice(6)) as CacheEvent)
+      const lines = message.split('\n')
+      const name = lines.find((line) => line.startsWith('event: '))
+      const data = lines.find((line) => line.startsWith('data: '))
+      if (name && data) onMessage(name.slice(7), data.slice(6))
     }
   }
 }
@@ -61,6 +66,7 @@ function mergeNewest(
 
 export function EventStreamProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [events, setEvents] = useState<CacheEvent[]>([])
   const [connected, setConnected] = useState(false)
   const refreshTimer = useRef<number | undefined>(undefined)
@@ -89,7 +95,22 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         await readStream(
           controller.signal,
           () => setConnected(true),
-          (event) => {
+          (name, data) => {
+            if (name === 'notification') {
+              const reminder = JSON.parse(data) as ReminderNotification
+              toast({ title: reminder.message, body: reminder.title })
+              if (
+                'Notification' in window &&
+                Notification.permission === 'granted'
+              ) {
+                new Notification(reminder.message, { body: reminder.title })
+              }
+              void queryClient.invalidateQueries({
+                queryKey: reminderKeys.all,
+              })
+              return
+            }
+            const event = JSON.parse(data) as CacheEvent
             setEvents((current) => mergeNewest(current, [event]))
             scheduleRefresh()
           },
@@ -109,7 +130,7 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('pagehide', closeStream)
       controller.abort()
     }
-  }, [queryClient])
+  }, [queryClient, toast])
 
   return (
     <EventStreamContext.Provider value={{ events, connected }}>

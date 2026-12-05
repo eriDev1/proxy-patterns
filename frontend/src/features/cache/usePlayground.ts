@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { libraryApi } from '#/features/library/api'
 import { catalogApi } from '#/features/catalog/api'
+import { bookmarksApi } from '#/features/bookmarks/api'
+import { readerApi } from '#/features/reader/api'
 import { measureRequest } from '#/features/sources/measureRequest'
 import type { OutcomeCounts } from '#/features/sources/measureRequest'
 import type { SourceName } from '#/features/sources/types'
@@ -33,6 +35,12 @@ const FETCHERS: Record<
       .book(search.toUpperCase() || 'OL27482W')
       .then(() => ({ total: 1 })),
   library: () => libraryApi.list().then((books) => ({ total: books.length })),
+  text: (search) =>
+    readerApi
+      .page(search.toUpperCase() || 'OL66554W', 1)
+      .then((page) => ({ total: page.pageCount })),
+  bookmarks: () =>
+    bookmarksApi.list().then((bookmarks) => ({ total: bookmarks.length })),
 }
 
 export function usePlayground(source: SourceName) {

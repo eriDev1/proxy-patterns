@@ -49,5 +49,5 @@ export const authRoutes: FastifyPluginAsync<AuthRouteOptions> = async (
     return reply.code(204).send();
   });
 
-  app.get('/me', { preHandler: authenticate }, async (request) => userOf(request));
+  app.get('/me', { onRequest: authenticate }, async (request) => userOf(request));
 };

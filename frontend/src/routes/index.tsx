@@ -1,8 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import {
+  createFileRoute,
+  stripSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { SearchSchemaInput } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { BookOpenText, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { catalogApi } from '#/features/catalog/api'
 import { BookCoverCard } from '#/features/catalog/components/BookCoverCard'
 import type { Book } from '#/features/catalog/types'
@@ -13,32 +18,46 @@ import { Button } from '#/ui/Button'
 import { ErrorMessage } from '#/ui/ErrorMessage'
 import { inputClass } from '#/ui/Field'
 import { PageHeader } from '#/ui/PageHeader'
+import { cn } from '#/ui/cn'
+import { flag, integer, text } from '#/lib/search'
+
+const DEFAULTS = { q: 'design patterns', page: 1, free: false }
 
 export const Route = createFileRoute('/')({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({
+    q: text(search.q, DEFAULTS.q).trim().toLowerCase(),
+    page: integer(search.page, DEFAULTS.page, 1, 20),
+    free: flag(search.free),
+  }),
+  search: { middlewares: [stripSearchParams(DEFAULTS)] },
   component: DiscoverPage,
 })
 
 const SUGGESTIONS = [
   'design patterns',
   'tolkien',
-  'dune',
   'clean code',
-  'orwell',
+  'dickens',
+  'sherlock holmes',
 ]
 const PAGE_SIZE = 12
 const MAX_PAGE = 20
 
 function DiscoverPage() {
-  const [input, setInput] = useState('')
-  const [search, setSearch] = useState('design patterns')
-  const [page, setPage] = useState(1)
+  const { q: search, page, free } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const [input, setInput] = useState(search)
+  const update = (patch: Partial<typeof DEFAULTS>) =>
+    void navigate({ search: (previous) => ({ ...previous, ...patch }) })
+
+  useEffect(() => setInput(search), [search])
   const library = useLibrary()
   const { add } = useLibraryActions()
 
   const results = useQuery({
-    queryKey: ['catalog', search, page],
+    queryKey: ['catalog', search, page, free],
     queryFn: () =>
-      measureRequest('catalog', () => catalogApi.search(search, page)),
+      measureRequest('catalog', () => catalogApi.search(search, page, free)),
     staleTime: 0,
     placeholderData: keepPreviousData,
   })
@@ -46,9 +65,7 @@ function DiscoverPage() {
   function searchFor(term: string) {
     const next = term.trim().toLowerCase()
     if (!next) return
-    setInput(next)
-    setSearch(next)
-    setPage(1)
+    update({ q: next, page: 1 })
   }
 
   function submit(event: FormEvent) {
@@ -100,6 +117,22 @@ function DiscoverPage() {
       </form>
 
       <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <button
+          type="button"
+          aria-pressed={free}
+          onClick={() => {
+            update({ free: !free, page: 1 })
+          }}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors',
+            free
+              ? 'border-primary bg-primary-subtle text-primary'
+              : 'border-line-secondary bg-card text-foreground hover:bg-paper',
+          )}
+        >
+          <BookOpenText size={12} /> Free to read
+        </button>
+        <span className="mx-1 h-4 w-px bg-line" />
         Try:
         {SUGGESTIONS.map((suggestion) => (
           <button
@@ -153,20 +186,40 @@ function DiscoverPage() {
           </div>
           {measured && measured.result.items.length === 0 && (
             <p className="py-16 text-center text-sm text-muted-foreground">
-              No books found
+              {free ? (
+                <>
+                  No free books match “{search}”.{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      update({ q: '', page: 1 })
+                    }}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Browse all free books
+                  </button>
+                </>
+              ) : (
+                'No books found'
+              )}
             </p>
           )}
           {pageCount > 1 && (
             <div className="mt-6 flex items-center justify-between text-sm text-muted-foreground">
               <span>
-                {measured?.result.total.toLocaleString()} results for “{search}”
+                {measured?.result.total.toLocaleString()}{' '}
+                {search
+                  ? `results for “${search}”`
+                  : free
+                    ? 'free books'
+                    : 'books'}
               </span>
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
                   variant="secondary"
                   disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  onClick={() => update({ page: page - 1 })}
                   aria-label="Previous page"
                 >
                   <ChevronLeft size={14} />
@@ -178,7 +231,7 @@ function DiscoverPage() {
                   size="sm"
                   variant="secondary"
                   disabled={page >= pageCount}
-                  onClick={() => setPage(page + 1)}
+                  onClick={() => update({ page: page + 1 })}
                   aria-label="Next page"
                 >
                   <ChevronRight size={14} />

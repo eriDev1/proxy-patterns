@@ -11,6 +11,7 @@ export function useLibrary() {
   const query = useQuery({
     queryKey: libraryKeys.all,
     queryFn: () => measureRequest('library', () => libraryApi.list()),
+    staleTime: 0,
   })
   const books = query.data?.result ?? []
   const byWorkId = new Map(books.map((book) => [book.workId, book]))

@@ -10,6 +10,7 @@ import { readSignedInEmail } from '#/features/auth/session'
 import { EventStreamProvider } from '#/features/events/EventStreamProvider'
 import { AppShell } from '#/layout/AppShell'
 import { QueryProvider } from '#/layout/QueryProvider'
+import { ToastProvider } from '#/ui/Toast'
 import { themeInitScript } from '#/layout/useTheme'
 
 import appCss from '../styles.css?url'
@@ -70,9 +71,18 @@ function Frame({ children }: { children: ReactNode }) {
     select: (state) => state.location.pathname,
   })
   if (pathname === '/login') return children
+  if (pathname.startsWith('/read/')) {
+    return (
+      <ToastProvider>
+        <EventStreamProvider>{children}</EventStreamProvider>
+      </ToastProvider>
+    )
+  }
   return (
-    <EventStreamProvider>
-      <AppShell>{children}</AppShell>
-    </EventStreamProvider>
+    <ToastProvider>
+      <EventStreamProvider>
+        <AppShell>{children}</AppShell>
+      </EventStreamProvider>
+    </ToastProvider>
   )
 }

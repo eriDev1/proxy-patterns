@@ -1,4 +1,12 @@
-export type SourceName = 'catalog' | 'book' | 'library'
+export const SOURCE_NAMES = [
+  'catalog',
+  'book',
+  'library',
+  'text',
+  'bookmarks',
+] as const
+
+export type SourceName = (typeof SOURCE_NAMES)[number]
 
 export type CacheEventType =
   | 'HIT'

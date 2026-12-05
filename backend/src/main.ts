@@ -9,6 +9,16 @@ import { Query } from './kit/cache/cacheKey';
 import { EventBus } from './kit/events/EventBus';
 import { AuthService } from './modules/auth/AuthService';
 import { SupabaseAuthGateway } from './modules/auth/SupabaseAuthGateway';
+import { Notifier } from './kit/events/Notifier';
+import { BookmarkFetcher } from './modules/bookmarks/BookmarkFetcher';
+import { BookmarkService } from './modules/bookmarks/BookmarkService';
+import { SupabaseBookmarkRepository } from './modules/bookmarks/SupabaseBookmarkRepository';
+import { GutenbergBookFetcher } from './modules/reader/GutenbergBookFetcher';
+import { ReaderService } from './modules/reader/ReaderService';
+import { ReminderScheduler } from './modules/reminders/ReminderScheduler';
+import { ReminderService } from './modules/reminders/ReminderService';
+import { SupabaseReminderRepository } from './modules/reminders/SupabaseReminderRepository';
+import { ReminderNotification } from './modules/reminders/types';
 import { BenchmarkService } from './modules/benchmark/BenchmarkService';
 import { BookDetailsFetcher } from './modules/catalog/BookDetailsFetcher';
 import { CatalogSearchFetcher } from './modules/catalog/CatalogSearchFetcher';
@@ -63,13 +73,41 @@ async function main() {
   )
     .requireOwner('userId')
     .build();
-  const warmer = new CacheWarmer([catalog, details, library], clock, {
+  const texts = new ProxyChain(
+    { name: 'text', label: 'Book text', description: 'Full text from Project Gutenberg, split into pages' },
+    new GutenbergBookFetcher(),
+    { clock, events: bus }
+  )
+    .metrics('origin')
+    .rateLimit(2, 4)
+    .cache({
+      ttlMs: 24 * 60 * MINUTE_MS,
+      staleWhileRevalidateMs: 24 * 60 * MINUTE_MS,
+      maxEntries: 20,
+      evictionPolicy: 'lfu',
+    })
+    .metrics('edge')
+    .build();
+  const bookmarkRepository = new SupabaseBookmarkRepository(supabase);
+  const bookmarks = slowSupabase(
+    { name: 'bookmarks', label: 'Bookmarks', description: 'Your saved pages and notes in Supabase' },
+    new BookmarkFetcher(bookmarkRepository),
+    5 * MINUTE_MS
+  )
+    .requireOwner('userId')
+    .build();
+  const sources = [catalog, details, library, texts, bookmarks];
+  const warmer = new CacheWarmer([catalog, details, library, bookmarks], clock, {
     intervalMs: 5_000,
     aheadMs: 15_000,
     minHits: 1,
   });
 
   const history = new SupabaseHistoryRepository(supabase);
+  const notifier = new Notifier<ReminderNotification>();
+  const reminderRepository = new SupabaseReminderRepository(supabase);
+  const scheduler = new ReminderScheduler(reminderRepository, notifier, clock);
+  const libraryService = new LibraryService(libraryRepository, library);
   const app = await buildApp({
     auth: new AuthService(
       new SupabaseAuthGateway(supabase, process.env.SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '')
@@ -77,12 +115,12 @@ async function main() {
     bus,
     search: catalog.fetcher,
     books: details.fetcher,
-    library: new LibraryService(libraryRepository, library),
-    sources: new SourcesService(
-      [catalog, details, library],
-      (changes) => history.insertSettingsChanges(changes),
-      warmer
-    ),
+    library: libraryService,
+    reader: new ReaderService(details.fetcher, texts.fetcher, libraryService),
+    bookmarks: new BookmarkService(bookmarkRepository, bookmarks),
+    reminders: new ReminderService(reminderRepository, clock),
+    notifier,
+    sources: new SourcesService(sources, (changes) => history.insertSettingsChanges(changes), warmer),
     benchmark: new BenchmarkService(catalog, (run) => history.insertBenchmarkRun(run), clock),
     history,
     corsOrigin: CORS_ORIGIN,
@@ -110,6 +148,7 @@ async function main() {
   setInterval(() => void Promise.all([eventRecorder.flush(), minuteMetrics.flush()]), HISTORY_FLUSH_MS).unref();
 
   warmer.start();
+  scheduler.start((error) => app.log.warn({ err: error }, 'Reminders could not be checked'));
   await app.listen({ port: PORT, host: '0.0.0.0' });
 }
 

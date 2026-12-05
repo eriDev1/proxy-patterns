@@ -1,5 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import {
+  createFileRoute,
+  stripSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { SearchSchemaInput } from '@tanstack/react-router'
+import { pick } from '#/lib/search'
 import { EntriesList } from '#/features/cache/components/EntriesList'
 import { EventFeed } from '#/features/cache/components/EventFeed'
 import { LatencyChart } from '#/features/cache/components/LatencyChart'
@@ -11,6 +16,7 @@ import { useEventStream } from '#/features/events/EventStreamProvider'
 import { SourcePicker } from '#/features/sources/SourcePicker'
 import { useSource, useSourceEntries } from '#/features/sources/hooks'
 import { primaryOutcome } from '#/features/sources/measureRequest'
+import { SOURCE_NAMES } from '#/features/sources/types'
 import type { SourceName } from '#/features/sources/types'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -18,6 +24,12 @@ import { ErrorMessage } from '#/ui/ErrorMessage'
 import { PageHeader } from '#/ui/PageHeader'
 
 export const Route = createFileRoute('/lab')({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({
+    source: pick(search.source, SOURCE_NAMES, 'catalog'),
+  }),
+  search: {
+    middlewares: [stripSearchParams({ source: 'catalog' })],
+  },
   component: CacheLabPage,
 })
 
@@ -25,10 +37,15 @@ const PLACEHOLDERS: Record<SourceName, string> = {
   catalog: 'Search the catalogue, e.g. dune',
   book: 'Work id, e.g. OL27482W',
   library: 'Your whole library (no search)',
+  text: 'Work id of a free book, e.g. OL66554W',
+  bookmarks: 'Your bookmarks (no search)',
 }
 
 function CacheLabPage() {
-  const [sourceName, setSourceName] = useState<SourceName>('catalog')
+  const { source: sourceName } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const setSourceName = (source: SourceName) =>
+    void navigate({ search: { source } })
   const { source, error } = useSource(sourceName)
   const entries = useSourceEntries(sourceName)
   const playground = usePlayground(sourceName)

@@ -11,6 +11,7 @@ create table if not exists public.books (
   first_publish_year integer,
   description text,
   subjects text[] not null default '{}',
+  gutenberg_id text,
   created_at timestamptz not null default now(),
   synced_at timestamptz,
   details_synced_at timestamptz
@@ -22,6 +23,8 @@ create table if not exists public.reading_list (
   book_id uuid not null references public.books (id) on delete cascade,
   status text not null default 'to_read' check (status in ('to_read', 'reading', 'done')),
   rating smallint check (rating between 1 and 5),
+  progress_page integer,
+  page_count integer,
   added_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -38,7 +41,8 @@ alter table public.sync_topics enable row level security;
 insert into public.sync_topics (query) values
   ('design patterns'), ('software architecture'), ('clean code'), ('refactoring'),
   ('python programming'), ('javascript'), ('algorithms'), ('computer networks'),
-  ('tolkien'), ('orwell'), ('dune'), ('science fiction'), ('fantasy'), ('history')
+  ('tolkien'), ('orwell'), ('dune'), ('science fiction'), ('fantasy'), ('history'),
+  ('jane austen'), ('charles dickens'), ('sherlock holmes'), ('mark twain'), ('classic literature')
 on conflict (query) do nothing;
 
 create table if not exists public.benchmark_runs (
@@ -119,6 +123,34 @@ alter table public.cache_metrics enable row level security;
 alter table public.cache_events enable row level security;
 alter table public.settings_history enable row level security;
 
+create table if not exists public.bookmarks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  book_id uuid not null references public.books (id) on delete cascade,
+  page integer not null check (page >= 1),
+  note text not null default '' check (char_length(note) <= 500),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists bookmarks_user_idx on public.bookmarks (user_id, created_at desc);
+
+create table if not exists public.reminders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  book_id uuid references public.books (id) on delete cascade,
+  message text not null check (char_length(message) between 1 and 200),
+  remind_at timestamptz not null,
+  repeat text not null default 'none' check (repeat in ('none', 'daily')),
+  delivered_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists reminders_due_idx on public.reminders (remind_at) where delivered_at is null;
+create index if not exists reminders_user_idx on public.reminders (user_id, remind_at);
+
+alter table public.bookmarks enable row level security;
+alter table public.reminders enable row level security;
+
 create table if not exists public.sync_requests (
   request_id bigint primary key,
   kind text not null check (kind in ('search', 'work')),
@@ -150,7 +182,7 @@ begin
     values (
       net.http_get(
         url := 'https://openlibrary.org/search.json',
-        params := jsonb_build_object('q', item.query, 'limit', '50', 'fields', 'key,title,author_name,first_publish_year,cover_i'),
+        params := jsonb_build_object('q', item.query, 'limit', '50', 'fields', 'key,title,author_name,first_publish_year,cover_i,id_project_gutenberg'),
         headers := request_headers,
         timeout_milliseconds := 30000
       ),
@@ -212,7 +244,7 @@ begin
       body := item.content::jsonb;
 
       if item.kind = 'search' then
-        insert into public.books (work_id, title, authors, author_names, first_publish_year, cover_url, synced_at)
+        insert into public.books (work_id, title, authors, author_names, first_publish_year, cover_url, gutenberg_id, synced_at)
         select
           replace(doc->>'key', '/works/', ''),
           doc->>'title',
@@ -221,6 +253,7 @@ begin
           (doc->>'first_publish_year')::integer,
           case when (doc->>'cover_i')::integer > 0
             then 'https://covers.openlibrary.org/b/id/' || (doc->>'cover_i') || '-M.jpg' end,
+          (select min(id::integer)::text from jsonb_array_elements_text(coalesce(doc->'id_project_gutenberg', '[]')) as id where id ~ '^[0-9]+$'),
           now()
         from jsonb_array_elements(body->'docs') as doc
         where doc->>'key' like '/works/%' and doc->>'title' is not null
@@ -230,6 +263,7 @@ begin
           author_names = excluded.author_names,
           first_publish_year = coalesce(excluded.first_publish_year, books.first_publish_year),
           cover_url = coalesce(books.cover_url, excluded.cover_url),
+          gutenberg_id = excluded.gutenberg_id,
           synced_at = excluded.synced_at;
         get diagnostics changed = row_count;
         imported := imported + changed;
