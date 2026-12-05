@@ -2,10 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CommandPalette } from './CommandPalette'
 import { Sidebar } from './Sidebar'
+import { readSidebarCollapsed, writeSidebarCollapsed } from './sidebarCookie'
 import { TopBar } from './TopBar'
 import { useTheme } from './useTheme'
-
-const COLLAPSED_KEY = 'sidebar-collapsed'
 
 function isTyping(target: EventTarget | null): boolean {
   return (
@@ -17,16 +16,12 @@ function isTyping(target: EventTarget | null): boolean {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { toggle: toggleTheme } = useTheme()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(readSidebarCollapsed)
   const [paletteOpen, setPaletteOpen] = useState(false)
-
-  useEffect(() => {
-    setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === 'true')
-  }, [])
 
   const toggleSidebar = useCallback(() => {
     setCollapsed((current) => {
-      window.localStorage.setItem(COLLAPSED_KEY, String(!current))
+      writeSidebarCollapsed(!current)
       return !current
     })
   }, [])
