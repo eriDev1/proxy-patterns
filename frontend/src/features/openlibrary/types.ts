@@ -1,20 +1,14 @@
-export interface OpenLibraryBook {
-  key: string
+export interface SearchHit {
+  workId: string
   title: string
   authors: string[]
   firstPublishYear?: number
-  editionCount?: number
   coverUrl?: string
 }
 
-export interface OpenLibraryPage {
-  items: OpenLibraryBook[]
+export interface SearchPage {
+  items: SearchHit[]
   total: number
-}
-
-export interface OpenLibraryQuery {
-  search: string
-  page: number
 }
 
 export interface WorkDetails {
@@ -25,8 +19,4 @@ export interface WorkDetails {
   subjects: string[]
   firstPublishDate?: string
   coverUrl?: string
-}
-
-export function workIdOf(key: string): string {
-  return key.split('/').pop() ?? key
 }

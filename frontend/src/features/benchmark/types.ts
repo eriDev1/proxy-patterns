@@ -16,17 +16,14 @@ export interface BenchmarkResult {
   concurrency: number
   durationMs: number
   throughputRps: number
-  latency: {
-    count: number
-    avgMs: number
-    p50Ms: number
-    p95Ms: number
-    p99Ms: number
-    maxMs: number
-  }
-  succeeded: number
+  avgMs: number
+  p50Ms: number
+  p95Ms: number
+  p99Ms: number
+  originCalls: number
+  hits: number
+  misses: number
+  coalesced: number
   failed: number
   throttled: number
-  originCalls: number
-  cache: { hits: number; misses: number; coalesced: number; stale: number }
 }

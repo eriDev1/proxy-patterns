@@ -1,29 +1,25 @@
 import {
   Activity,
   BookMarked,
-  BookOpen,
   Compass,
   FlaskConical,
   Gauge,
   History,
   Layers,
   LayoutDashboard,
-  SlidersHorizontal,
   Timer,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export type AppPath =
   | '/'
-  | '/list'
-  | '/books'
+  | '/library'
   | '/monitor'
   | '/chain'
   | '/lab'
   | '/events'
   | '/history'
   | '/benchmark'
-  | '/settings'
 
 export interface NavItem {
   to: AppPath
@@ -48,16 +44,10 @@ export const NAV_GROUPS: NavGroup[] = [
         description: 'Search Open Library',
       },
       {
-        to: '/list',
-        label: 'Reading list',
+        to: '/library',
+        label: 'Library',
         icon: BookMarked,
-        description: 'Books you saved',
-      },
-      {
-        to: '/books',
-        label: 'Catalogue',
-        icon: BookOpen,
-        description: 'Books in Supabase',
+        description: 'Your books, synced with Open Library',
       },
     ],
   },
@@ -74,7 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
         to: '/chain',
         label: 'Proxy Chain',
         icon: Layers,
-        description: 'The proxy layers and their counters',
+        description: 'Every layer, its counters and settings',
       },
       {
         to: '/lab',
@@ -86,7 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
         to: '/events',
         label: 'Event stream',
         icon: Activity,
-        description: 'Every cache event, live',
+        description: 'Live events and saved history',
       },
     ],
   },
@@ -104,12 +94,6 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Benchmark',
         icon: Timer,
         description: 'Same workload with and without the proxy',
-      },
-      {
-        to: '/settings',
-        label: 'Settings',
-        icon: SlidersHorizontal,
-        description: 'TTL, eviction, stale window, rate limit',
       },
     ],
   },

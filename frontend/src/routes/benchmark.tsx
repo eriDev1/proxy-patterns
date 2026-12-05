@@ -31,7 +31,7 @@ const DISTRIBUTIONS = [
 type Results = Partial<Record<BenchmarkMode, BenchmarkResult>>
 
 const RESULTS_KEY = ['benchmark', 'results'] as const
-const STORAGE_KEY = 'benchmark-results'
+const STORAGE_KEY = 'benchmark-runs'
 
 function readStoredResults(): Results {
   try {
@@ -92,7 +92,7 @@ function BenchmarkPage() {
     <div className="mx-auto max-w-7xl">
       <PageHeader
         title="Benchmark"
-        description="Runs the same seeded workload against the catalogue twice: through the proxy chain and directly against the real fetcher."
+        description="Runs the same seeded workload against your library twice: through the proxy chain and directly against the slow origin."
         actions={
           <>
             <Button
@@ -142,7 +142,7 @@ function BenchmarkPage() {
                 label="Distinct queries"
                 value={config.uniqueQueries}
                 min={1}
-                max={30}
+                max={20}
                 step={1}
                 format={String}
                 hint="Fewer distinct queries means more repeats and more cache hits"
@@ -179,14 +179,8 @@ function BenchmarkPage() {
             <Card title="Verdict" description="Same workload, same seed">
               <dl className="grid grid-cols-2 gap-4">
                 {[
-                  [
-                    'Faster on average',
-                    ratio(proxy.latency.avgMs, direct.latency.avgMs),
-                  ],
-                  [
-                    'Faster at the median',
-                    ratio(proxy.latency.p50Ms, direct.latency.p50Ms),
-                  ],
+                  ['Faster on average', ratio(proxy.avgMs, direct.avgMs)],
+                  ['Faster at the median', ratio(proxy.p50Ms, direct.p50Ms)],
                   [
                     'Throughput gain',
                     ratio(direct.throughputRps, proxy.throughputRps),
@@ -218,19 +212,19 @@ function BenchmarkPage() {
                 groups={[
                   {
                     label: 'Average',
-                    values: [proxy.latency.avgMs, direct.latency.avgMs],
+                    values: [proxy.avgMs, direct.avgMs],
                   },
                   {
                     label: 'p50',
-                    values: [proxy.latency.p50Ms, direct.latency.p50Ms],
+                    values: [proxy.p50Ms, direct.p50Ms],
                   },
                   {
                     label: 'p95',
-                    values: [proxy.latency.p95Ms, direct.latency.p95Ms],
+                    values: [proxy.p95Ms, direct.p95Ms],
                   },
                   {
                     label: 'p99',
-                    values: [proxy.latency.p99Ms, direct.latency.p99Ms],
+                    values: [proxy.p99Ms, direct.p99Ms],
                   },
                 ]}
                 formatValue={formatMs}

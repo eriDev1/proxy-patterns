@@ -15,9 +15,8 @@ export function EntriesList({ entries, fetchedAt }: EntriesListProps) {
   const live = entries
     .map((entry) => ({
       ...entry,
-      freshMs: entry.ttlRemainingMs - elapsed,
-      staleMs:
-        entry.staleUntil - entry.expiresAt + entry.ttlRemainingMs - elapsed,
+      freshMs: entry.expiresAt - fetchedAt - elapsed,
+      staleMs: entry.staleUntil - fetchedAt - elapsed,
     }))
     .filter((entry) => entry.staleMs > 0)
     .sort((a, b) => b.storedAt - a.storedAt)

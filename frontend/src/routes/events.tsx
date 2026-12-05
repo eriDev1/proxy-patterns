@@ -5,9 +5,11 @@ import type {
 } from '#/features/sources/types'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { History, Pause, Play } from 'lucide-react'
 import { eventAppearance } from '#/features/events/eventAppearance'
 import { useEventStream } from '#/features/events/EventStreamProvider'
+import { sourcesApi } from '#/features/sources/api'
 import { formatMs } from '#/lib/format'
 import { Badge } from '#/ui/Badge'
 import { Button } from '#/ui/Button'
@@ -24,8 +26,8 @@ type SourceFilter = 'all' | SourceName
 
 const SOURCE_OPTIONS = [
   { value: 'all', label: 'All sources' },
-  { value: 'books', label: 'Book catalogue' },
-  { value: 'openlibrary', label: 'Open Library' },
+  { value: 'library', label: 'Library' },
+  { value: 'openlibrary', label: 'Search' },
   { value: 'works', label: 'Book details' },
 ] as const
 
@@ -41,11 +43,37 @@ function EventsPage() {
   const [source, setSource] = useState<SourceFilter>('all')
   const [hidden, setHidden] = useState<Set<CacheEventType>>(new Set())
   const [frozen, setFrozen] = useState<CacheEvent[] | null>(null)
+  const [before, setBefore] = useState<number>()
+  const live = frozen ?? events
 
-  const visible = (frozen ?? events).filter(
-    (event) =>
-      (source === 'all' || event.source === source) && !hidden.has(event.type),
-  )
+  const older = useInfiniteQuery({
+    queryKey: ['events', 'older', source, before],
+    queryFn: ({ pageParam }) =>
+      sourcesApi.eventPage({
+        cursor: pageParam,
+        before: pageParam ? undefined : before,
+        source: source === 'all' ? undefined : source,
+      }),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    enabled: before !== undefined,
+  })
+
+  const matches = (event: CacheEvent) =>
+    (source === 'all' || event.source === source) && !hidden.has(event.type)
+  const rows = [
+    ...live.filter(matches).map((event) => ({ ...event, origin: 'live' })),
+    ...(older.data?.pages ?? [])
+      .flatMap((page) => page.items)
+      .filter(matches)
+      .map((event) => ({ ...event, origin: 'saved' })),
+  ]
+  const canLoadMore = before === undefined || older.hasNextPage
+
+  const loadOlder = () => {
+    if (before === undefined) setBefore(live.at(-1)?.at ?? Date.now())
+    else void older.fetchNextPage()
+  }
 
   const toggleType = (type: CacheEventType) =>
     setHidden((current) => {
@@ -101,7 +129,7 @@ function EventsPage() {
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-paper">
               <tr className="text-left">
-                {['#', 'Time', 'Event', 'Source', 'Key', 'Duration'].map(
+                {['', 'Time', 'Event', 'Source', 'Key', 'Duration'].map(
                   (heading) => (
                     <th
                       key={heading}
@@ -114,7 +142,7 @@ function EventsPage() {
               </tr>
             </thead>
             <tbody>
-              {visible.length === 0 && (
+              {rows.length === 0 && (
                 <tr>
                   <td
                     colSpan={6}
@@ -124,13 +152,13 @@ function EventsPage() {
                   </td>
                 </tr>
               )}
-              {visible.map((event) => (
+              {rows.map((event) => (
                 <tr
-                  key={event.id}
+                  key={`${event.origin}-${event.id}`}
                   className="border-t border-line hover:bg-paper"
                 >
-                  <td className="px-4 py-2 text-xs tabular-nums text-muted-foreground">
-                    {event.id}
+                  <td className="px-4 py-2 text-[11px] text-muted-foreground">
+                    {event.origin}
                   </td>
                   <td className="px-4 py-2 font-mono text-xs tabular-nums text-muted-foreground">
                     {formatTime(event.at)}
@@ -158,6 +186,27 @@ function EventsPage() {
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-muted-foreground">
+          <span>
+            {live.length} live
+            {older.data
+              ? ` · ${older.data.pages.reduce((total, page) => total + page.items.length, 0)} loaded from Supabase`
+              : ''}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canLoadMore || older.isFetching}
+            onClick={loadOlder}
+          >
+            <History size={13} />
+            {older.isFetching
+              ? 'Loading…'
+              : canLoadMore
+                ? 'Load older'
+                : 'No older events'}
+          </Button>
         </div>
       </Card>
     </div>

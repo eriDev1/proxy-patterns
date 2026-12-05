@@ -22,7 +22,7 @@ export function ResultCard({
         ['Throughput', `${result.throughputRps.toFixed(1)} req/s`],
         [
           'p50 / p95 / p99',
-          `${formatMs(result.latency.p50Ms)} / ${formatMs(result.latency.p95Ms)} / ${formatMs(result.latency.p99Ms)}`,
+          `${formatMs(result.p50Ms)} / ${formatMs(result.p95Ms)} / ${formatMs(result.p99Ms)}`,
         ],
         ['Origin calls', `${result.originCalls} of ${result.requests}`],
         [
@@ -61,9 +61,9 @@ export function ResultCard({
           </dl>
           {result.mode === 'proxy' && (
             <div className="flex flex-wrap gap-2">
-              <Badge tone="green">{result.cache.hits} hits</Badge>
-              <Badge tone="violet">{result.cache.coalesced} coalesced</Badge>
-              <Badge tone="amber">{result.cache.misses} misses</Badge>
+              <Badge tone="green">{result.hits} hits</Badge>
+              <Badge tone="violet">{result.coalesced} coalesced</Badge>
+              <Badge tone="amber">{result.misses} misses</Badge>
             </div>
           )}
         </div>

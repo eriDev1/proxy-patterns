@@ -1,150 +1,110 @@
 import 'dotenv/config';
-import Fastify from 'fastify';
-import cors from '@fastify/cors';
-import { BenchmarkRunner } from './benchmark/BenchmarkRunner';
-import { BookCatalogFetcher } from './catalog/BookCatalogFetcher';
-import { BookPage, BookQuery } from './catalog/BookQuery';
-import { CatalogEditor } from './catalog/CatalogEditor';
-import { SimulatedLatency } from './shared/SimulatedLatency';
-import { SupabaseBookRepository } from './catalog/SupabaseBookRepository';
-import { createSupabaseClient } from './catalog/createSupabaseClient';
-import { registerBenchmarkRoutes } from './http/benchmarkRoutes';
-import { registerBookRoutes } from './http/bookRoutes';
-import { registerEventRoutes } from './http/eventRoutes';
-import { registerOpenLibraryRoutes } from './http/openLibraryRoutes';
-import { registerSourceRoutes } from './http/sourceRoutes';
-import { registerHistoryRoutes } from './http/historyRoutes';
-import { registerReadingListRoutes } from './http/readingListRoutes';
-import { registerWorkRoutes } from './http/workRoutes';
-import { CacheEventRecorder } from './history/CacheEventRecorder';
-import { MinuteMetricsObserver } from './history/MinuteMetricsObserver';
-import { SupabaseHistoryStore } from './history/SupabaseHistoryStore';
-import { OpenLibraryWorkFetcher } from './openlibrary/OpenLibraryWorkFetcher';
-import { WorkDetails, WorkQuery } from './openlibrary/OpenLibraryWork';
-import { SupabaseReadingListRepository } from './readinglist/SupabaseReadingListRepository';
-import { OpenLibraryFetcher } from './openlibrary/OpenLibraryFetcher';
-import { OpenLibraryPage, OpenLibraryQuery } from './openlibrary/OpenLibraryQuery';
-import { EventHistoryCacheObserver } from './proxy/events/EventHistoryCacheObserver';
-import { LoggerCacheObserver } from './proxy/events/LoggerCacheObserver';
-import { StatsCacheObserver } from './proxy/events/StatsCacheObserver';
-import { SourceRegistry } from './sources/SourceRegistry';
-import { createSource } from './sources/createSource';
-import { SystemClock } from './shared/SystemClock';
+import { buildApp } from './app';
+import { SourceInfo } from './kit/CachedSource';
+import { DataFetcher } from './kit/DataFetcher';
+import { ProxyChain } from './kit/ProxyChain';
+import { Query } from './kit/cache/cacheKey';
+import { systemClock as clock } from './kit/Clock';
+import { EventBus } from './kit/events/EventBus';
+import { BenchmarkService } from './modules/benchmark/BenchmarkService';
+import { EventRecorder } from './modules/history/EventRecorder';
+import { MinuteMetricsRecorder } from './modules/history/MinuteMetricsRecorder';
+import { SupabaseHistoryRepository } from './modules/history/SupabaseHistoryRepository';
+import { LibraryFetcher } from './modules/library/LibraryFetcher';
+import { LibraryService } from './modules/library/LibraryService';
+import { SupabaseLibraryRepository } from './modules/library/SupabaseLibraryRepository';
+import { OpenLibrarySearchFetcher } from './modules/openlibrary/OpenLibrarySearchFetcher';
+import { OpenLibraryWorkFetcher } from './modules/openlibrary/OpenLibraryWorkFetcher';
+import { SourcesService } from './modules/sources/SourcesService';
 import { createHttpGetJson } from './shared/httpGetJson';
-import { readNumber } from './shared/readNumber';
+import { createSupabaseClient } from './shared/supabase';
 
+const PORT = Number(process.env.PORT ?? 4000);
+const CORS_ORIGIN = process.env.CORS_ORIGIN ?? 'http://localhost:3000';
+const LIBRARY_LATENCY_MS = Number(process.env.SIMULATED_LATENCY_MS ?? 1_500);
 const USER_AGENT = 'CachingProxyDemo/1.0 (university design patterns project)';
-const UPSTREAM_TIMEOUT_MS = 20_000;
-const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:3000';
-
 const HISTORY_FLUSH_MS = 5_000;
+const SYNC_EVERY_MS = 10 * 60_000;
 
-const app = Fastify({ logger: true, disableRequestLogging: true });
-const supabase = createSupabaseClient(process.env);
+async function main() {
+  const supabase = createSupabaseClient(process.env);
+  const getJson = createHttpGetJson(USER_AGENT, 20_000);
+  const bus = new EventBus();
+  const infrastructure = { clock, events: bus };
 
-let historyWarningShown = false;
-const reportHistoryError = (error: unknown) => {
-  if (historyWarningShown) return;
-  historyWarningShown = true;
-  app.log.warn({ err: error }, 'History tables are not available. Run supabase/migration_002 to enable persistence.');
-};
+  const openLibraryChain = <TQuery extends Query<TQuery>, TResult>(
+    info: SourceInfo,
+    origin: DataFetcher<TQuery, TResult>,
+    cache: { ttlMs: number; maxEntries: number }
+  ) =>
+    new ProxyChain(info, origin, infrastructure)
+      .delay(0)
+      .metrics('origin')
+      .rateLimit(3, 5)
+      .cache(cache)
+      .metrics('edge')
+      .build();
 
-const clock = new SystemClock();
-const stats = new StatsCacheObserver();
-const history = new EventHistoryCacheObserver();
-const historyStore = new SupabaseHistoryStore(supabase);
-const eventRecorder = new CacheEventRecorder(historyStore, reportHistoryError);
-const minuteMetrics = new MinuteMetricsObserver(historyStore, clock, reportHistoryError);
-const infrastructure = {
-  clock,
-  observers: [new LoggerCacheObserver(app.log), stats, history, eventRecorder, minuteMetrics],
-};
+  const search = openLibraryChain(
+    { name: 'openlibrary', label: 'Open Library search', description: 'openlibrary.org search API over the internet' },
+    new OpenLibrarySearchFetcher(getJson),
+    { ttlMs: 60_000, maxEntries: 50 }
+  );
+  const works = openLibraryChain(
+    { name: 'works', label: 'Book details', description: 'openlibrary.org work and author lookups' },
+    new OpenLibraryWorkFetcher(getJson),
+    { ttlMs: 600_000, maxEntries: 100 }
+  );
 
-const repository = new SupabaseBookRepository(supabase);
-const getJson = createHttpGetJson(USER_AGENT, UPSTREAM_TIMEOUT_MS);
-const latency = new SimulatedLatency(readNumber(process.env.SIMULATED_LATENCY_MS));
+  const libraryRepository = new SupabaseLibraryRepository(supabase);
+  const library = new ProxyChain(
+    { name: 'library', label: 'My library', description: 'Saved books in Supabase behind a simulated slow link' },
+    new LibraryFetcher(libraryRepository),
+    infrastructure
+  )
+    .delay(LIBRARY_LATENCY_MS)
+    .metrics('origin')
+    .rateLimit(50, 100)
+    .cache({ ttlMs: 30_000 })
+    .metrics('edge')
+    .build();
 
-const books = createSource<BookQuery, BookPage>(
-  {
-    name: 'books',
-    label: 'Book catalogue',
-    description: 'Supabase PostgreSQL with simulated latency',
-    realFetcher: new BookCatalogFetcher(repository, latency),
-    cache: {
-      ttlMs: readNumber(process.env.CACHE_TTL_MS),
-      maxEntries: readNumber(process.env.CACHE_MAX_ENTRIES),
-    },
-    rateLimit: { requestsPerSecond: 50, burst: 100 },
-    latency,
-  },
-  infrastructure
-);
-
-const openLibrary = createSource<OpenLibraryQuery, OpenLibraryPage>(
-  {
-    name: 'openlibrary',
-    label: 'Open Library',
-    description: 'Public openlibrary.org search API over the internet',
-    realFetcher: new OpenLibraryFetcher(getJson),
-    cache: { ttlMs: 60_000, maxEntries: 50 },
-    rateLimit: { requestsPerSecond: 3, burst: 5 },
-  },
-  infrastructure
-);
-
-const works = createSource<WorkQuery, WorkDetails>(
-  {
-    name: 'works',
-    label: 'Book details',
-    description: 'openlibrary.org work and author lookups',
-    realFetcher: new OpenLibraryWorkFetcher(getJson),
-    cache: { ttlMs: 600_000, maxEntries: 100 },
-    rateLimit: { requestsPerSecond: 3, burst: 5 },
-  },
-  infrastructure
-);
-
-const registry = new SourceRegistry();
-registry.register(books);
-registry.register(openLibrary);
-registry.register(works);
-
-const safely = <T>(task: (value: T) => Promise<void>) => (value: T) => task(value).catch(reportHistoryError);
-
-const editor = new CatalogEditor(repository, books.cache);
-
-async function start() {
-  await app.register(cors, { origin: corsOrigin, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] });
-
-  app.get('/health', async () => ({ status: 'ok' }));
-  registerBookRoutes(app, { catalog: books.fetcher, editor });
-  registerOpenLibraryRoutes(app, openLibrary.fetcher);
-  registerWorkRoutes(app, works.fetcher);
-  registerReadingListRoutes(app, new SupabaseReadingListRepository(supabase));
-  registerSourceRoutes(app, {
-    registry,
-    stats,
+  const history = new SupabaseHistoryRepository(supabase);
+  const libraryService = new LibraryService(libraryRepository, library, works.fetcher, clock);
+  const app = await buildApp({
+    bus,
+    search: search.fetcher,
+    works: works.fetcher,
+    library: libraryService,
+    sources: new SourcesService([library, search, works], (changes) => history.insertSettingsChanges(changes)),
+    benchmark: new BenchmarkService(library, (run) => history.insertBenchmarkRun(run), clock),
     history,
-    recordSettingsChanges: safely((changes) => historyStore.insertSettingsChanges(changes)),
+    corsOrigin: CORS_ORIGIN,
+    logger: true,
   });
-  registerEventRoutes(app, { history, corsOrigin });
-  registerBenchmarkRoutes(app, {
-    source: books,
-    stats,
-    runner: new BenchmarkRunner(clock),
-    saveRun: safely((run) => historyStore.insertBenchmarkRun(run)),
+
+  let warned = false;
+  const warnOnce = (error: unknown) => {
+    if (warned) return;
+    warned = true;
+    app.log.warn({ err: error }, 'History could not be saved. Check the Supabase migrations.');
+  };
+  const eventRecorder = new EventRecorder(history, warnOnce);
+  const minuteMetrics = new MinuteMetricsRecorder(history, clock, warnOnce);
+  bus.subscribe(eventRecorder);
+  bus.subscribe(minuteMetrics);
+  bus.subscribe({
+    notify: (event) =>
+      app.log.info(
+        { cache: event.type, source: event.source },
+        `cache ${event.type} ${event.key}${event.durationMs === undefined ? '' : ` (${event.durationMs.toFixed(1)} ms)`}`
+      ),
   });
-  registerHistoryRoutes(app, historyStore);
 
-  setInterval(() => {
-    void eventRecorder.flush();
-    void minuteMetrics.flush();
-  }, HISTORY_FLUSH_MS).unref();
+  setInterval(() => void Promise.all([eventRecorder.flush(), minuteMetrics.flush()]), HISTORY_FLUSH_MS).unref();
+  setInterval(() => void libraryService.sync().catch(warnOnce), SYNC_EVERY_MS).unref();
 
-  await app.listen({ port: readNumber(process.env.PORT) ?? 4000, host: '0.0.0.0' });
+  await app.listen({ port: PORT, host: '0.0.0.0' });
 }
 
-start().catch((error: unknown) => {
-  app.log.error(error);
-  process.exit(1);
-});
+void main();

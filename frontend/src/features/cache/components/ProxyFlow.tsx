@@ -2,7 +2,7 @@ import { ArrowRight, Database, Monitor, ShieldCheck } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { formatMs } from '#/lib/format'
 import type { Outcome } from '#/features/sources/measureRequest'
-import type { SourceSummary } from '#/features/sources/types'
+import type { SourceSummary } from '#/features/sources/summarize'
 import { cn } from '#/ui/cn'
 
 interface ProxyFlowProps {
@@ -35,11 +35,9 @@ export function ProxyFlow({ outcome, source }: ProxyFlowProps) {
       ? 'active'
       : 'skipped'
   const proxyState: NodeState = outcome ? 'active' : 'idle'
-  const latency = source?.settings.latencyMs
-  const fetcherSubtitle =
-    latency === null || latency === undefined
-      ? 'over the internet'
-      : `+ ${formatMs(latency)} latency`
+  const fetcherSubtitle = source?.delayMs
+    ? `+ ${formatMs(source.delayMs)} latency`
+    : 'over the internet'
 
   return (
     <div>
@@ -54,7 +52,7 @@ export function ProxyFlow({ outcome, source }: ProxyFlowProps) {
         <FlowNode
           icon={ShieldCheck}
           title="CacheProxy"
-          subtitle={`TTL · ${source?.settings.evictionPolicy.toUpperCase() ?? 'LRU'} · coalescing`}
+          subtitle={`TTL · ${source?.evictionPolicy.toUpperCase() ?? 'LRU'} · coalescing`}
           state={proxyState}
         />
         <Connector active={reachesFetcher} />

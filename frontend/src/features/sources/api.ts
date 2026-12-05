@@ -2,10 +2,8 @@ import { http } from '#/lib/http'
 import type {
   CacheEntry,
   CacheEvent,
-  SettingsPatch,
+  SourceDescription,
   SourceName,
-  SourceSettings,
-  SourceSummary,
 } from './types'
 
 export const sourceKeys = {
@@ -14,26 +12,38 @@ export const sourceKeys = {
   entries: (name: SourceName) => ['sources', name, 'entries'] as const,
 }
 
-interface EventQuery {
-  after?: number
-  source?: SourceName
-  limit?: number
+export interface EventPage {
+  items: CacheEvent[]
+  nextCursor: number | null
 }
 
-function eventsPath({ after = 0, source, limit }: EventQuery): string {
-  const params = new URLSearchParams({ after: String(after) })
-  if (source) params.set('source', source)
-  if (limit) params.set('limit', String(limit))
-  return `/events?${params.toString()}`
+export interface EventPageQuery {
+  cursor?: number
+  before?: number
+  source?: string
+  type?: string
 }
+
+const query = (params: object) =>
+  new URLSearchParams(
+    Object.entries(params).flatMap(([key, value]) =>
+      value === undefined || value === '' ? [] : [[key, String(value)]],
+    ),
+  ).toString()
 
 export const sourcesApi = {
-  list: () => http.get<SourceSummary[]>('/sources'),
+  list: () => http.get<SourceDescription[]>('/sources'),
   entries: (name: SourceName) =>
     http.get<CacheEntry[]>(`/sources/${name}/entries`),
-  updateSettings: (name: SourceName, patch: SettingsPatch) =>
-    http.put<SourceSettings>(`/sources/${name}/settings`, patch),
+  configure: (
+    name: SourceName,
+    layer: number,
+    patch: Record<string, number | string>,
+  ) => http.patch<SourceDescription>(`/sources/${name}/layers/${layer}`, patch),
   clearCache: (name: SourceName) => http.delete<void>(`/sources/${name}/cache`),
   resetStats: (name: SourceName) => http.delete<void>(`/sources/${name}/stats`),
-  events: (query: EventQuery = {}) => http.get<CacheEvent[]>(eventsPath(query)),
+  recentEvents: (params: { after?: number; source?: string; limit?: number }) =>
+    http.get<CacheEvent[]>(`/events/recent?${query(params)}`),
+  eventPage: (params: EventPageQuery) =>
+    http.get<EventPage>(`/events?${query(params)}`),
 }

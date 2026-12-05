@@ -4,7 +4,7 @@ import { EventFeed } from '#/features/cache/components/EventFeed'
 import { useEventStream } from '#/features/events/EventStreamProvider'
 import { useEventsPerSecond } from '#/features/events/useEventsPerSecond'
 import { useSources } from '#/features/sources/hooks'
-import type { SourceSummary } from '#/features/sources/types'
+import type { SourceSummary } from '#/features/sources/summarize'
 import { formatMs, formatPercent } from '#/lib/format'
 import { Badge } from '#/ui/Badge'
 import { Card } from '#/ui/Card'
@@ -20,34 +20,24 @@ export const Route = createFileRoute('/monitor')({
 function totals(sources: SourceSummary[]) {
   const sum = (pick: (source: SourceSummary) => number) =>
     sources.reduce((total, source) => total + pick(source), 0)
-  const requests = sum((source) => source.stats.requests)
-  const served = sum(
-    (source) =>
-      source.stats.counts.HIT +
-      source.stats.counts.STALE +
-      source.stats.counts.COALESCED,
-  )
+  const requests = sum((source) => source.requests)
+  const average = (side: 'edgeMetrics' | 'originMetrics') =>
+    sum((source) => (source[side].avgMs ?? 0) * (source[side].calls ?? 0)) /
+    Math.max(
+      1,
+      sum((source) => source[side].calls ?? 0),
+    )
   return {
     requests,
-    hitRatio: requests === 0 ? 0 : served / requests,
-    saved: sum((source) =>
-      Math.max(0, source.edge.calls - source.origin.calls),
-    ),
-    edgeAvg:
+    hitRatio:
       requests === 0
         ? 0
-        : sum((source) => source.edge.avgMs * source.edge.count) /
-          Math.max(
-            1,
-            sum((source) => source.edge.count),
-          ),
-    originAvg:
-      sum((source) => source.origin.avgMs * source.origin.count) /
-      Math.max(
-        1,
-        sum((source) => source.origin.count),
-      ),
-    throttled: sum((source) => source.stats.counts.THROTTLED),
+        : sum((source) => source.hits + source.stale + source.coalesced) /
+          requests,
+    saved: sum((source) => source.saved),
+    edgeAvg: average('edgeMetrics'),
+    originAvg: average('originMetrics'),
+    throttled: sum((source) => source.throttled),
   }
 }
 
@@ -188,34 +178,32 @@ function DashboardPage() {
                     </td>
                     <td className="px-4 py-2.5">
                       <Badge tone="primary">
-                        {source.settings.evictionPolicy.toUpperCase()}
+                        {source.evictionPolicy.toUpperCase()}
                       </Badge>
                     </td>
                     <td className="px-4 py-2.5 tabular-nums">
-                      {formatMs(source.settings.ttlMs)}
+                      {formatMs(source.ttlMs)}
                     </td>
                     <td className="px-4 py-2.5 tabular-nums">
-                      {source.entries} / {source.settings.maxEntries}
+                      {source.entries} / {source.maxEntries}
                     </td>
                     <td className="px-4 py-2.5 tabular-nums">
-                      {formatPercent(source.stats.hitRatio)}
+                      {formatPercent(source.hitRatio)}
                     </td>
                     <td className="px-4 py-2.5 tabular-nums">
-                      {formatMs(source.edge.p50Ms)} /{' '}
-                      {formatMs(source.edge.p95Ms)}
+                      {formatMs(source.edgeMetrics.p50Ms ?? 0)} /{' '}
+                      {formatMs(source.edgeMetrics.p95Ms ?? 0)}
                     </td>
                     <td className="px-4 py-2.5 tabular-nums">
-                      {formatMs(source.origin.p95Ms)}
+                      {formatMs(source.originMetrics.p95Ms ?? 0)}
                     </td>
+                    <td className="px-4 py-2.5 tabular-nums">{source.saved}</td>
                     <td className="px-4 py-2.5 tabular-nums">
-                      {Math.max(0, source.edge.calls - source.origin.calls)}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {source.bucket.tokens} / {source.bucket.capacity}
+                      {source.tokens} / {source.burst}
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <Link
-                        to="/settings"
+                        to="/chain"
                         className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
                       >
                         Configure <ArrowUpRight className="size-3.5" />

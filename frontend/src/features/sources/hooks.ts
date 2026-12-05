@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { sourceKeys, sourcesApi } from './api'
-import type { SettingsPatch, SourceName } from './types'
+import { summarize } from './summarize'
+import type { SourceName } from './types'
 
 export function useSources() {
   return useQuery({
     queryKey: sourceKeys.list,
     queryFn: sourcesApi.list,
-    refetchInterval: 5000,
+    select: (sources) => sources.map(summarize),
+    refetchInterval: 3000,
     staleTime: 0,
   })
 }
@@ -30,22 +32,27 @@ export function useSourceEntries(name: SourceName) {
 
 export function useSourceActions(name: SourceName) {
   const queryClient = useQueryClient()
-  const refresh = () =>
+  const onSuccess = () =>
     queryClient.invalidateQueries({ queryKey: sourceKeys.all })
 
-  const updateSettings = useMutation({
-    mutationFn: (patch: SettingsPatch) =>
-      sourcesApi.updateSettings(name, patch),
-    onSuccess: refresh,
-  })
-  const clearCache = useMutation({
-    mutationFn: () => sourcesApi.clearCache(name),
-    onSuccess: refresh,
-  })
-  const resetStats = useMutation({
-    mutationFn: () => sourcesApi.resetStats(name),
-    onSuccess: refresh,
-  })
-
-  return { updateSettings, clearCache, resetStats }
+  return {
+    configure: useMutation({
+      mutationFn: ({
+        layer,
+        patch,
+      }: {
+        layer: number
+        patch: Record<string, number | string>
+      }) => sourcesApi.configure(name, layer, patch),
+      onSuccess,
+    }),
+    clearCache: useMutation({
+      mutationFn: () => sourcesApi.clearCache(name),
+      onSuccess,
+    }),
+    resetStats: useMutation({
+      mutationFn: () => sourcesApi.resetStats(name),
+      onSuccess,
+    }),
+  }
 }

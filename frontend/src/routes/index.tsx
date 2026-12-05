@@ -5,12 +5,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { openLibraryApi } from '#/features/openlibrary/api'
 import { BookCoverCard } from '#/features/openlibrary/components/BookCoverCard'
-import { workIdOf } from '#/features/openlibrary/types'
-import type { OpenLibraryBook } from '#/features/openlibrary/types'
-import {
-  useReadingList,
-  useReadingListActions,
-} from '#/features/readinglist/hooks'
+import type { SearchHit } from '#/features/openlibrary/types'
+import { useLibrary, useLibraryActions } from '#/features/library/hooks'
 import { ResponseBadge } from '#/features/sources/ResponseBadge'
 import { measureRequest } from '#/features/sources/measureRequest'
 import { Button } from '#/ui/Button'
@@ -36,15 +32,13 @@ function DiscoverPage() {
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('design patterns')
   const [page, setPage] = useState(1)
-  const readingList = useReadingList()
-  const { add } = useReadingListActions()
+  const library = useLibrary()
+  const { add } = useLibraryActions()
 
   const results = useQuery({
     queryKey: ['openlibrary', search, page],
     queryFn: () =>
-      measureRequest('openlibrary', () =>
-        openLibraryApi.search({ search, page }),
-      ),
+      measureRequest('openlibrary', () => openLibraryApi.search(search, page)),
     staleTime: 0,
     placeholderData: keepPreviousData,
   })
@@ -62,9 +56,9 @@ function DiscoverPage() {
     searchFor(input)
   }
 
-  function addToList(book: OpenLibraryBook) {
+  function addToList(book: SearchHit) {
     add.mutate({
-      workId: workIdOf(book.key),
+      workId: book.workId,
       title: book.title,
       authors: book.authors.slice(0, 5),
       coverUrl: book.coverUrl,
@@ -141,12 +135,10 @@ function DiscoverPage() {
           >
             {measured?.result.items.map((book) => (
               <BookCoverCard
-                key={book.key}
+                key={book.workId}
                 book={book}
-                entry={readingList.byWorkId.get(workIdOf(book.key))}
-                adding={
-                  add.isPending && add.variables.workId === workIdOf(book.key)
-                }
+                entry={library.byWorkId.get(book.workId)}
+                adding={add.isPending && add.variables.workId === book.workId}
                 onAdd={addToList}
               />
             ))}

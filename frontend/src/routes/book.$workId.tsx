@@ -2,12 +2,9 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, BookOpen, Plus, Trash2 } from 'lucide-react'
 import { openLibraryApi } from '#/features/openlibrary/api'
-import { RatingStars } from '#/features/readinglist/components/RatingStars'
-import { StatusControl } from '#/features/readinglist/components/StatusControl'
-import {
-  useReadingList,
-  useReadingListActions,
-} from '#/features/readinglist/hooks'
+import { RatingStars } from '#/features/library/components/RatingStars'
+import { StatusControl } from '#/features/library/components/StatusControl'
+import { useLibrary, useLibraryActions } from '#/features/library/hooks'
 import { ResponseBadge } from '#/features/sources/ResponseBadge'
 import { measureRequest } from '#/features/sources/measureRequest'
 import { Badge } from '#/ui/Badge'
@@ -21,9 +18,9 @@ export const Route = createFileRoute('/book/$workId')({
 
 function BookPage() {
   const { workId } = Route.useParams()
-  const readingList = useReadingList()
-  const { add, update, remove } = useReadingListActions()
-  const entry = readingList.byWorkId.get(workId)
+  const library = useLibrary()
+  const { add, update, remove } = useLibraryActions()
+  const entry = library.byWorkId.get(workId)
 
   const details = useQuery({
     queryKey: ['work', workId],

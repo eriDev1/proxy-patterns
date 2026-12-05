@@ -22,13 +22,13 @@ export const Route = createFileRoute('/lab')({
 })
 
 const PLACEHOLDERS: Record<SourceName, string> = {
-  books: 'Search the catalogue, e.g. tolkien',
+  library: 'Search your library, e.g. hobbit',
   openlibrary: 'Search openlibrary.org, e.g. dune',
   works: 'Open Library work id, e.g. OL27482W',
 }
 
 function CacheLabPage() {
-  const [sourceName, setSourceName] = useState<SourceName>('books')
+  const [sourceName, setSourceName] = useState<SourceName>('library')
   const { source, error } = useSource(sourceName)
   const entries = useSourceEntries(sourceName)
   const playground = usePlayground(sourceName)
@@ -96,9 +96,7 @@ function CacheLabPage() {
           >
             <LatencyChart
               runs={playground.runs}
-              referenceMs={
-                source?.settings.latencyMs ?? source?.stats.avgMissMs ?? 0
-              }
+              referenceMs={source?.delayMs || source?.avgMissMs || 0}
             />
           </Card>
         </div>

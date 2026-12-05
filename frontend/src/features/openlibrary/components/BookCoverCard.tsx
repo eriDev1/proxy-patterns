@@ -1,16 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { BookOpen, Check, Plus } from 'lucide-react'
-import { STATUS_LABELS } from '#/features/readinglist/types'
-import type { ReadingListEntry } from '#/features/readinglist/types'
+import { STATUS_LABELS } from '#/features/library/types'
+import type { LibraryBook } from '#/features/library/types'
 import { Button } from '#/ui/Button'
-import { workIdOf } from '../types'
-import type { OpenLibraryBook } from '../types'
+import type { SearchHit } from '../types'
 
 interface BookCoverCardProps {
-  book: OpenLibraryBook
-  entry?: ReadingListEntry
+  book: SearchHit
+  entry?: LibraryBook
   adding: boolean
-  onAdd: (book: OpenLibraryBook) => void
+  onAdd: (book: SearchHit) => void
 }
 
 export function BookCoverCard({
@@ -19,7 +18,7 @@ export function BookCoverCard({
   adding,
   onAdd,
 }: BookCoverCardProps) {
-  const workId = workIdOf(book.key)
+  const { workId } = book
   return (
     <div className="group flex flex-col overflow-hidden rounded-lg border border-line bg-card transition-colors hover:border-line-secondary">
       <Link to="/book/$workId" params={{ workId }} className="block">
@@ -50,7 +49,10 @@ export function BookCoverCard({
         </Link>
         <div className="mt-auto">
           {entry ? (
-            <span className="inline-flex h-7 items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              key={entry.status}
+              className="inline-flex h-7 items-center gap-1.5 text-xs text-muted-foreground motion-safe:animate-pop"
+            >
               <Check size={13} className="text-hit" />
               {STATUS_LABELS[entry.status]}
             </span>

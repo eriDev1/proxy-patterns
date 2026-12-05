@@ -48,7 +48,7 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
     }
 
     sourcesApi
-      .events()
+      .recentEvents({})
       .then(
         (history) =>
           !closed && setEvents((current) => mergeNewest(current, history)),

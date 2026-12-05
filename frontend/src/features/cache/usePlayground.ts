@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { booksApi } from '#/features/books/api'
+import { libraryApi } from '#/features/library/api'
 import { openLibraryApi } from '#/features/openlibrary/api'
 import { measureRequest } from '#/features/sources/measureRequest'
 import type { OutcomeCounts } from '#/features/sources/measureRequest'
@@ -27,9 +27,10 @@ const FETCHERS: Record<
   SourceName,
   (search: string) => Promise<{ total: number }>
 > = {
-  books: (search) => booksApi.list({ search, page: 1, pageSize: 10 }),
+  library: (search) =>
+    libraryApi.list(search).then((books) => ({ total: books.length })),
   openlibrary: (search) =>
-    openLibraryApi.search({ search: search || 'design patterns', page: 1 }),
+    openLibraryApi.search(search || 'design patterns', 1),
   works: (search) =>
     openLibraryApi
       .work(search.toUpperCase() || 'OL27482W')

@@ -1,43 +1,26 @@
-import { sleep } from './sleep';
-import { UpstreamError } from './UpstreamError';
+import { HttpError } from './HttpError';
 
 export type HttpGetJson = (url: string) => Promise<unknown>;
 
 const RETRY_DELAY_MS = 300;
 
-function isTimeout(error: unknown): boolean {
-  return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-}
-
-function describeCause(error: unknown): string {
-  const cause = error instanceof Error ? (error.cause as { code?: string } | undefined) : undefined;
-  return cause?.code ?? (error instanceof Error ? error.message : 'unknown error');
-}
-
 export function createHttpGetJson(userAgent: string, timeoutMs: number, retries = 1): HttpGetJson {
-  const request = (url: string) =>
-    fetch(url, {
-      headers: { 'User-Agent': userAgent, Accept: 'application/json' },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-
   return async (url) => {
     for (let attempt = 0; ; attempt++) {
       try {
-        const response = await request(url);
-        if (!response.ok) {
-          throw new UpstreamError(`Upstream answered with status ${response.status}`, 502);
-        }
+        const response = await fetch(url, {
+          headers: { 'User-Agent': userAgent, Accept: 'application/json' },
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (!response.ok) throw new HttpError(502, `Upstream answered with status ${response.status}`);
         return await response.json();
       } catch (error) {
-        if (error instanceof UpstreamError) throw error;
-        if (isTimeout(error)) {
-          throw new UpstreamError(`Upstream did not answer within ${timeoutMs} ms`, 504);
+        if (error instanceof HttpError) throw error;
+        if (error instanceof Error && error.name === 'TimeoutError') {
+          throw new HttpError(504, `Upstream did not answer within ${timeoutMs} ms`);
         }
-        if (attempt >= retries) {
-          throw new UpstreamError(`Upstream could not be reached (${describeCause(error)})`, 502);
-        }
-        await sleep(RETRY_DELAY_MS);
+        if (attempt >= retries) throw new HttpError(502, 'Upstream could not be reached');
+        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
       }
     }
   };

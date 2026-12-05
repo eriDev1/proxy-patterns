@@ -11,12 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as MonitorRouteImport } from './routes/monitor'
-import { Route as ListRouteImport } from './routes/list'
+import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as ChainRouteImport } from './routes/chain'
-import { Route as BooksRouteImport } from './routes/books'
 import { Route as BenchmarkRouteImport } from './routes/benchmark'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookWorkIdRouteImport } from './routes/book.$workId'
@@ -31,9 +30,9 @@ const MonitorRoute = MonitorRouteImport.update({
   path: '/monitor',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ListRoute = ListRouteImport.update({
-  id: '/list',
-  path: '/list',
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LabRoute = LabRouteImport.update({
@@ -56,11 +55,6 @@ const ChainRoute = ChainRouteImport.update({
   path: '/chain',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BooksRoute = BooksRouteImport.update({
-  id: '/books',
-  path: '/books',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const BenchmarkRoute = BenchmarkRouteImport.update({
   id: '/benchmark',
   path: '/benchmark',
@@ -80,12 +74,11 @@ const BookWorkIdRoute = BookWorkIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
-  '/books': typeof BooksRoute
   '/chain': typeof ChainRoute
   '/events': typeof EventsRoute
   '/history': typeof HistoryRoute
   '/lab': typeof LabRoute
-  '/list': typeof ListRoute
+  '/library': typeof LibraryRoute
   '/monitor': typeof MonitorRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
@@ -93,12 +86,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
-  '/books': typeof BooksRoute
   '/chain': typeof ChainRoute
   '/events': typeof EventsRoute
   '/history': typeof HistoryRoute
   '/lab': typeof LabRoute
-  '/list': typeof ListRoute
+  '/library': typeof LibraryRoute
   '/monitor': typeof MonitorRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
@@ -107,12 +99,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
-  '/books': typeof BooksRoute
   '/chain': typeof ChainRoute
   '/events': typeof EventsRoute
   '/history': typeof HistoryRoute
   '/lab': typeof LabRoute
-  '/list': typeof ListRoute
+  '/library': typeof LibraryRoute
   '/monitor': typeof MonitorRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
@@ -122,12 +113,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/benchmark'
-    | '/books'
     | '/chain'
     | '/events'
     | '/history'
     | '/lab'
-    | '/list'
+    | '/library'
     | '/monitor'
     | '/settings'
     | '/book/$workId'
@@ -135,12 +125,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/benchmark'
-    | '/books'
     | '/chain'
     | '/events'
     | '/history'
     | '/lab'
-    | '/list'
+    | '/library'
     | '/monitor'
     | '/settings'
     | '/book/$workId'
@@ -148,12 +137,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/benchmark'
-    | '/books'
     | '/chain'
     | '/events'
     | '/history'
     | '/lab'
-    | '/list'
+    | '/library'
     | '/monitor'
     | '/settings'
     | '/book/$workId'
@@ -162,12 +150,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BenchmarkRoute: typeof BenchmarkRoute
-  BooksRoute: typeof BooksRoute
   ChainRoute: typeof ChainRoute
   EventsRoute: typeof EventsRoute
   HistoryRoute: typeof HistoryRoute
   LabRoute: typeof LabRoute
-  ListRoute: typeof ListRoute
+  LibraryRoute: typeof LibraryRoute
   MonitorRoute: typeof MonitorRoute
   SettingsRoute: typeof SettingsRoute
   BookWorkIdRoute: typeof BookWorkIdRoute
@@ -189,11 +176,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MonitorRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/list': {
-      id: '/list'
-      path: '/list'
-      fullPath: '/list'
-      preLoaderRoute: typeof ListRouteImport
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lab': {
@@ -224,13 +211,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChainRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/books': {
-      id: '/books'
-      path: '/books'
-      fullPath: '/books'
-      preLoaderRoute: typeof BooksRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/benchmark': {
       id: '/benchmark'
       path: '/benchmark'
@@ -258,12 +238,11 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BenchmarkRoute: BenchmarkRoute,
-  BooksRoute: BooksRoute,
   ChainRoute: ChainRoute,
   EventsRoute: EventsRoute,
   HistoryRoute: HistoryRoute,
   LabRoute: LabRoute,
-  ListRoute: ListRoute,
+  LibraryRoute: LibraryRoute,
   MonitorRoute: MonitorRoute,
   SettingsRoute: SettingsRoute,
   BookWorkIdRoute: BookWorkIdRoute,

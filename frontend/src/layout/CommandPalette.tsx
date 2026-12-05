@@ -22,6 +22,12 @@ interface Command {
   run: () => void | Promise<unknown>
 }
 
+const SOURCES: [SourceName, string][] = [
+  ['library', 'library'],
+  ['openlibrary', 'Open Library search'],
+  ['works', 'book details'],
+]
+
 export function CommandPalette({
   open,
   onClose,
@@ -53,27 +59,13 @@ export function CommandPalette({
         icon: Moon,
         run: onToggleTheme,
       },
-      {
-        id: 'clear-books',
-        label: 'Clear book cache',
-        hint: 'Invalidate every cached catalogue page',
+      ...SOURCES.map(([name, label]) => ({
+        id: `clear-${name}`,
+        label: `Clear ${label} cache`,
+        hint: 'Invalidate every cached entry of this proxy chain',
         icon: Trash2,
-        run: clear('books'),
-      },
-      {
-        id: 'clear-openlibrary',
-        label: 'Clear Open Library cache',
-        hint: 'Invalidate every cached search',
-        icon: Trash2,
-        run: clear('openlibrary'),
-      },
-      {
-        id: 'clear-works',
-        label: 'Clear book details cache',
-        hint: 'Invalidate every cached book page',
-        icon: Trash2,
-        run: clear('works'),
-      },
+        run: clear(name),
+      })),
     ]
   }, [navigate, onToggleTheme, queryClient])
 
