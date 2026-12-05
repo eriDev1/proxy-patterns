@@ -11,6 +11,7 @@ function readApiUrl(): string {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${readApiUrl()}${path}`, {
     ...init,
+    cache: 'no-store',
     headers: init.body ? { 'Content-Type': 'application/json' } : undefined,
   })
 
