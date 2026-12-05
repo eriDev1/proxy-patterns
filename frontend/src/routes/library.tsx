@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { BookOpen, RefreshCw, Trash2 } from 'lucide-react'
+import { BookOpen, Trash2 } from 'lucide-react'
 import { RatingStars } from '#/features/library/components/RatingStars'
 import { StatusControl } from '#/features/library/components/StatusControl'
 import { useLibrary, useLibraryActions } from '#/features/library/hooks'
@@ -30,7 +30,7 @@ function formatDate(value: string): string {
 
 function LibraryPage() {
   const library = useLibrary()
-  const { update, remove, sync } = useLibraryActions()
+  const { update, remove } = useLibraryActions()
   const [filter, setFilter] = useState<Filter>('all')
 
   const books = library.books
@@ -69,31 +69,17 @@ function LibraryPage() {
           options={options}
           onChange={setFilter}
         />
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          {sync.data
-            ? `${sync.data.updated} updated · ${sync.data.unchanged} unchanged · ${sync.data.failed} failed`
-            : lastSynced && `Last synced ${formatDate(lastSynced)}`}
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={sync.isPending || books.length === 0}
-            onClick={() => sync.mutate()}
-          >
-            <RefreshCw
-              size={13}
-              className={sync.isPending ? 'animate-spin' : undefined}
-            />
-            {sync.isPending ? 'Syncing…' : 'Sync with Open Library'}
-          </Button>
-        </div>
+        <span className="text-xs text-muted-foreground">
+          Synced daily from Open Library by pg_cron
+          {lastSynced && ` · last run ${formatDate(lastSynced)}`}
+        </span>
       </div>
       <div className="mb-4 space-y-2 empty:hidden">
         <ErrorMessage
           message={
             library.error?.message ??
             update.error?.message ??
-            remove.error?.message ??
-            sync.error?.message
+            remove.error?.message
           }
         />
       </div>

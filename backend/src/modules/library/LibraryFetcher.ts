@@ -1,11 +1,11 @@
 import { DataFetcher } from '../../kit/DataFetcher';
 import { LibraryRepository } from './LibraryRepository';
-import { LibraryBook, LibraryQuery } from './types';
+import { LibraryEntry, LibraryQuery } from './types';
 
-export class LibraryFetcher implements DataFetcher<LibraryQuery, LibraryBook[]> {
+export class LibraryFetcher implements DataFetcher<LibraryQuery, LibraryEntry[]> {
   constructor(private readonly repository: LibraryRepository) {}
 
-  fetch(query: LibraryQuery): Promise<LibraryBook[]> {
+  fetch(query: LibraryQuery): Promise<LibraryEntry[]> {
     return this.repository.list(query);
   }
 }

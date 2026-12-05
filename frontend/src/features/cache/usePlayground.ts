@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { libraryApi } from '#/features/library/api'
-import { openLibraryApi } from '#/features/openlibrary/api'
+import { catalogApi } from '#/features/catalog/api'
 import { measureRequest } from '#/features/sources/measureRequest'
 import type { OutcomeCounts } from '#/features/sources/measureRequest'
 import type { SourceName } from '#/features/sources/types'
@@ -27,14 +27,12 @@ const FETCHERS: Record<
   SourceName,
   (search: string) => Promise<{ total: number }>
 > = {
-  library: (search) =>
-    libraryApi.list(search).then((books) => ({ total: books.length })),
-  openlibrary: (search) =>
-    openLibraryApi.search(search || 'design patterns', 1),
-  works: (search) =>
-    openLibraryApi
-      .work(search.toUpperCase() || 'OL27482W')
+  catalog: (search) => catalogApi.search(search, 1),
+  book: (search) =>
+    catalogApi
+      .book(search.toUpperCase() || 'OL27482W')
       .then(() => ({ total: 1 })),
+  library: () => libraryApi.list().then((books) => ({ total: books.length })),
 }
 
 export function usePlayground(source: SourceName) {

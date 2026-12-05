@@ -3,8 +3,8 @@ import { ProxyChain } from '../../src/kit/ProxyChain';
 import { BenchmarkService } from '../../src/modules/benchmark/BenchmarkService';
 import { buildWorkload } from '../../src/modules/benchmark/workload';
 import { BenchmarkRun } from '../../src/modules/history/types';
-import { LibraryFetcher } from '../../src/modules/library/LibraryFetcher';
-import { InMemoryLibrary, testContext } from '../fakes';
+import { CatalogSearchFetcher } from '../../src/modules/catalog/CatalogSearchFetcher';
+import { InMemoryBooks, testContext } from '../fakes';
 
 const options = {
   requests: 50,
@@ -29,11 +29,10 @@ describe('workload', () => {
 
 describe('BenchmarkService', () => {
   it('compares the proxy chain with the slow origin and saves both runs', async () => {
-    const { context, clock } = testContext('library');
-    const repository = new InMemoryLibrary();
+    const { context, clock } = testContext('catalog');
     const source = new ProxyChain(
-      { name: 'library', label: '', description: '' },
-      new LibraryFetcher(repository),
+      { name: 'catalog', label: '', description: '' },
+      new CatalogSearchFetcher(new InMemoryBooks()),
       context
     )
       .delay(100)

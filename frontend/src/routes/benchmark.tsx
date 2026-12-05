@@ -168,7 +168,7 @@ function BenchmarkPage() {
           />
           <ResultCard
             title="Direct"
-            description="Real fetcher only, no proxies"
+            description="The slow origin only, no cache"
             result={direct}
             running={runningMode === 'direct'}
           />

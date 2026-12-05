@@ -1,32 +1,31 @@
 import { FastifyPluginAsync } from 'fastify';
 import { DataFetcher } from '../../kit/DataFetcher';
-import { SearchPage, SearchQuery, WorkDetails, WorkQuery } from './types';
+import { Book, BookQuery, CatalogPage, CatalogQuery } from './types';
 
-export interface OpenLibraryRouteOptions {
-  search: DataFetcher<SearchQuery, SearchPage>;
-  works: DataFetcher<WorkQuery, WorkDetails>;
+export interface CatalogRouteOptions {
+  search: DataFetcher<CatalogQuery, CatalogPage>;
+  books: DataFetcher<BookQuery, Book>;
 }
 
 const searchSchema = {
   querystring: {
     type: 'object',
-    required: ['q'],
     properties: {
-      q: { type: 'string', minLength: 1, maxLength: 100 },
+      q: { type: 'string', maxLength: 100, default: '' },
       page: { type: 'integer', minimum: 1, maximum: 100, default: 1 },
     },
   },
 } as const;
 
-const workSchema = {
+const bookSchema = {
   params: { type: 'object', properties: { workId: { type: 'string', pattern: '^OL[0-9]+W$' } } },
 } as const;
 
-export const openLibraryRoutes: FastifyPluginAsync<OpenLibraryRouteOptions> = async (app, { search, works }) => {
+export const catalogRoutes: FastifyPluginAsync<CatalogRouteOptions> = async (app, { search, books }) => {
   app.get<{ Querystring: { q: string; page: number } }>('/search', { schema: searchSchema }, (request) =>
     search.fetch({ search: request.query.q.trim().toLowerCase(), page: request.query.page })
   );
-  app.get<{ Params: WorkQuery }>('/works/:workId', { schema: workSchema }, (request) =>
-    works.fetch({ workId: request.params.workId })
+  app.get<{ Params: BookQuery }>('/books/:workId', { schema: bookSchema }, (request) =>
+    books.fetch({ workId: request.params.workId })
   );
 };

@@ -38,7 +38,7 @@ function formatDate(value: string): string {
 }
 
 function HistoryPage() {
-  const [source, setSource] = useState<SourceName>('openlibrary')
+  const [source, setSource] = useState<SourceName>('catalog')
   const [range, setRange] = useState<Range>('60')
   const minutes = Number(range)
   const now = useNow(REFRESH_MS)

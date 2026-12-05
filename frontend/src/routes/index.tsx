@@ -3,9 +3,9 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import { openLibraryApi } from '#/features/openlibrary/api'
-import { BookCoverCard } from '#/features/openlibrary/components/BookCoverCard'
-import type { SearchHit } from '#/features/openlibrary/types'
+import { catalogApi } from '#/features/catalog/api'
+import { BookCoverCard } from '#/features/catalog/components/BookCoverCard'
+import type { Book } from '#/features/catalog/types'
 import { useLibrary, useLibraryActions } from '#/features/library/hooks'
 import { ResponseBadge } from '#/features/sources/ResponseBadge'
 import { measureRequest } from '#/features/sources/measureRequest'
@@ -36,9 +36,9 @@ function DiscoverPage() {
   const { add } = useLibraryActions()
 
   const results = useQuery({
-    queryKey: ['openlibrary', search, page],
+    queryKey: ['catalog', search, page],
     queryFn: () =>
-      measureRequest('openlibrary', () => openLibraryApi.search(search, page)),
+      measureRequest('catalog', () => catalogApi.search(search, page)),
     staleTime: 0,
     placeholderData: keepPreviousData,
   })
@@ -56,14 +56,8 @@ function DiscoverPage() {
     searchFor(input)
   }
 
-  function addToList(book: SearchHit) {
-    add.mutate({
-      workId: book.workId,
-      title: book.title,
-      authors: book.authors.slice(0, 5),
-      coverUrl: book.coverUrl,
-      firstPublishYear: book.firstPublishYear,
-    })
+  function addToList(book: Book) {
+    add.mutate(book.workId)
   }
 
   const measured = results.data
@@ -76,7 +70,7 @@ function DiscoverPage() {
     <div className="mx-auto max-w-7xl">
       <PageHeader
         title="Discover"
-        description="Search millions of books on Open Library and save the ones you want to read."
+        description="Search the catalogue in Supabase, imported every night from Open Library."
         actions={
           measured && (
             <ResponseBadge
@@ -125,9 +119,23 @@ function DiscoverPage() {
       </div>
 
       {results.isPending ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          Loading results from openlibrary.org…
-        </p>
+        <div
+          className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
+          aria-label="Loading results from the catalogue"
+        >
+          {Array.from({ length: PAGE_SIZE }, (_, index) => (
+            <div
+              key={index}
+              className="overflow-hidden rounded-lg border border-line bg-card"
+            >
+              <div className="aspect-[2/3] animate-pulse bg-paper" />
+              <div className="space-y-2 p-3">
+                <div className="h-3 w-4/5 animate-pulse rounded-sm bg-paper" />
+                <div className="h-3 w-1/2 animate-pulse rounded-sm bg-paper" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <>
           <div
@@ -138,7 +146,7 @@ function DiscoverPage() {
                 key={book.workId}
                 book={book}
                 entry={library.byWorkId.get(book.workId)}
-                adding={add.isPending && add.variables.workId === book.workId}
+                adding={add.isPending && add.variables === book.workId}
                 onAdd={addToList}
               />
             ))}

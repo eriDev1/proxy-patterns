@@ -23,9 +23,9 @@ interface Command {
 }
 
 const SOURCES: [SourceName, string][] = [
+  ['catalog', 'catalogue'],
+  ['book', 'book details'],
   ['library', 'library'],
-  ['openlibrary', 'Open Library search'],
-  ['works', 'book details'],
 ]
 
 export function CommandPalette({

@@ -1,4 +1,4 @@
-export type SourceName = 'library' | 'openlibrary' | 'works'
+export type SourceName = 'catalog' | 'book' | 'library'
 
 export type CacheEventType =
   | 'HIT'

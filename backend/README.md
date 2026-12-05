@@ -1,57 +1,35 @@
 # Backend
 
-Fastify + TypeScript. Every data source is served through the same chain of proxies.
+Fastify + TypeScript. `npm run dev` (port 4000), `npm test`, `npm run typecheck`.
 
 ## API
 
-| Method | Path | Description |
+| Method | Route | What it does |
 |---|---|---|
-| GET | `/books?search=&page=&pageSize=` | Catalogue page from the books proxy chain |
-| POST · DELETE | `/books`, `/books/:id` | Write a book. `CatalogEditor` then invalidates the cache |
-| GET | `/openlibrary/search?q=&page=` | openlibrary.org search through its own proxy chain |
-| GET | `/works/:workId` | Book details (work + authors) through a third proxy chain |
-| GET · POST · PATCH · DELETE | `/reading-list`, `/reading-list/:id` | The user's reading list (status, rating) |
-| GET | `/history/metrics`, `/history/keys`, `/history/benchmarks`, `/history/settings` | Saved per-minute metrics, per-key statistics, benchmark runs, settings changes |
-| GET | `/sources`, `/sources/:name` | Settings, stats, edge and origin latency, rate-limit state |
-| GET | `/sources/:name/entries` | Live cache entries (fresh or stale) |
-| PUT | `/sources/:name/settings` | `ttlMs`, `maxEntries`, `staleWhileRevalidateMs`, `evictionPolicy`, `latencyMs`, `requestsPerSecond`, `burst` |
-| DELETE | `/sources/:name/cache`, `/sources/:name/stats` | Invalidate the cache, or reset the stats |
-| GET | `/events?after=&source=&limit=` | Recent cache events |
-| GET | `/events/stream` | The same events, live, over Server-Sent Events |
-| POST | `/benchmark` | `{ mode: 'proxy' \| 'direct', requests, concurrency, uniqueQueries, distribution, seed }` |
-| GET | `/health` | Health check |
-
-## Configuration
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | — | Supabase project (server-side only) |
-| `CACHE_TTL_MS` | `30000` | Books cache TTL |
-| `CACHE_MAX_ENTRIES` | `50` | Books cache capacity |
-| `SIMULATED_LATENCY_MS` | `1500` | Extra delay in the books RealSubject |
-
-Open Library uses TTL 60 s and is rate-limited to 3 requests per second with a burst of 5, to be polite to the public API.
+| GET | `/catalog/search?q=&page=` | Catalogue search through the `catalog` chain |
+| GET | `/catalog/books/:workId` | One book through the `book` chain |
+| GET | `/library?status=` | Your reading list through the `library` chain |
+| POST · PATCH · DELETE | `/library`, `/library/:id` | Add a catalogue book, change status or rating, remove; every write invalidates the cache |
+| GET | `/sources`, `/sources/:name`, `/sources/:name/entries` | Every chain, described layer by layer |
+| PATCH | `/sources/:name/layers/:index` | Change any layer's settings; changes are saved in `settings_history` |
+| DELETE | `/sources/:name/cache`, `/sources/:name/stats` | Clear the cache, reset counters |
+| GET | `/events/stream` | Live cache events (Server-Sent Events) |
+| GET | `/events/recent?after=` | Recent events kept in memory |
+| GET | `/events?cursor=&before=&source=&type=&limit=` | Saved events, cursor-paged by id |
+| GET | `/history/metrics`, `/history/keys`, `/history/benchmarks`, `/history/settings` | Saved statistics |
+| POST | `/benchmark` | Same seeded workload through the chain or directly against the slow origin |
 
 ## Database
 
-Run `supabase/schema.sql`, `supabase/seed.sql` and `supabase/migration_002_reading_list_and_history.sql` in the Supabase SQL Editor.
+`supabase/schema.sql` creates everything. For an existing database, run the migrations in order.
 
-| Table | Written by | Contents |
-|---|---|---|
-| `books` | `CatalogEditor` | The seeded catalogue |
-| `reading_list` | reading list routes | Saved Open Library works with status and rating |
-| `cache_events` | `CacheEventRecorder` (observer, batched every 5 s) | Every proxy decision: HIT, MISS, STORE, … |
-| `cache_metrics` | `MinuteMetricsObserver` (observer, upsert per minute) | Requests, hits, misses, stale, coalesced, throttled per source and minute |
-| `benchmark_runs` | benchmark route | Every benchmark result |
-| `settings_history` | settings route | Every changed setting with old and new value |
-| `cache_key_stats` (view) | — | Requests, cache share and average miss time per key |
-
-## Patterns
-
-| Pattern | Where |
+| Object | Written by |
 |---|---|
-| Proxy | Three kinds: caching (`CacheProxy`), protection (`RateLimitProxy`), smart reference (`MetricsProxy`) |
-| Composition | `sources/createSource.ts` nests them, because all of them implement `IDataFetcher` |
-| Strategy | `proxy/eviction/` (LRU, LFU, FIFO), switchable at runtime |
-| Observer | `proxy/events/`: logger, per-source stats, history with live subscribers (SSE) |
-| Dependency Injection | Everything is created in `main.ts` |
+| `books` | `sync_books_from_open_library()`: pg_cron, daily at 03:00, imports every topic in `sync_topics` and fills in descriptions |
+| `sync_topics` | you: one Open Library search per row |
+| `reading_list` | library routes |
+| `cache_events` | `EventRecorder`, batched every 5 s |
+| `cache_metrics` | `MinuteMetricsRecorder`, one row per source and minute |
+| `benchmark_runs` | `BenchmarkService` |
+| `settings_history` | `SourcesService` |
+| `cache_key_stats` (view) | grouped from `cache_events` |

@@ -1,33 +1,33 @@
 # Caching Proxy: Design Patterns
 
-University project for *Programimi i Avancuar* (UBT, MSc). A book discovery app (search Open Library, read details, keep a reading list) where every slow read goes through a chain of proxies that implement the same interface:
+University project for *Programimi i Avancuar* (UBT, MSc). A **CacheProxy** wraps a slow **DataFetcher** (latency simulated with a sleep), caches responses by query key with a configurable TTL, logs every hit and miss, and is transparent to the caller.
+
+The proxy code is a small reusable kit (`backend/src/kit`). The app around it is a book library. Books live in Supabase: a `pg_cron` job imports and refreshes them from the Open Library API once a day, and the app itself reads only Supabase. Every read goes through a proxy chain:
 
 ```
-Client → MetricsProxy (edge) → CacheProxy → RateLimitProxy → MetricsProxy (origin) → RealSubject
+Client → MetricsProxy (edge) → CacheProxy → RateLimitProxy → MetricsProxy (origin) → LatencyProxy → RealSubject
 ```
 
-| Proxy role | Code |
+| Role | Code |
 |---|---|
-| Subject | `backend/src/proxy/IDataFetcher.ts` |
-| Caching proxy | `backend/src/proxy/CacheProxy.ts`: TTL, stale-while-revalidate, coalescing, invalidation |
-| Protection proxy | `backend/src/proxy/RateLimitProxy.ts`: token bucket |
-| Smart-reference proxy | `backend/src/proxy/MetricsProxy.ts`: latency percentiles |
-| RealSubjects | `BookCatalogFetcher` (Supabase plus simulated latency), `OpenLibraryFetcher` (search), `OpenLibraryWorkFetcher` (book details) |
-| Client | `backend/src/http/bookRoutes.ts`, `backend/src/http/openLibraryRoutes.ts` |
+| Subject | `kit/DataFetcher.ts` |
+| Abstract proxy | `kit/FetcherProxy.ts`: shared `describe()`, `configure()`, event emission (Template Method) |
+| Caching proxy | `kit/proxies/CacheProxy.ts`: TTL, stale-while-revalidate, request coalescing, invalidation |
+| Protection proxy | `kit/proxies/RateLimitProxy.ts`: token bucket |
+| Smart reference | `kit/proxies/MetricsProxy.ts`: latency percentiles, used at the edge and at the origin |
+| Slow DataFetcher | `kit/proxies/LatencyProxy.ts`: sleeps before the real call |
+| RealSubjects | `CatalogSearchFetcher`, `BookDetailsFetcher`, `LibraryFetcher` (all Supabase) |
+| Builder | `kit/ProxyChain.ts` |
+| Clients | the Fastify routes in `modules/*/*.routes.ts` |
 
-Also included:
-- **Swappable eviction:** LRU, LFU or FIFO, chosen at runtime (Strategy pattern).
-- **Live events:** pushed to the browser over Server-Sent Events by an observer (Observer pattern).
-- **Benchmark:** compares the proxy chain with a direct call to the real fetcher.
-- **History in Supabase:** cache events, per-minute metrics, benchmark runs and settings changes are saved by observers.
-- **Dashboard:** light and dark themes, with a ⌘K command palette.
+Other patterns: Strategy (`EvictionPolicy` with LRU/LFU/FIFO subclasses), Observer (`EventBus` → logger, SSE, database recorders), Repository (Supabase access behind interfaces).
 
 ## Setup
 
-1. Create a Supabase project. In the SQL Editor, run `backend/supabase/schema.sql`, `backend/supabase/seed.sql` and `backend/supabase/migration_002_reading_list_and_history.sql`.
-2. `cp backend/.env.example backend/.env`, then fill in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+1. Create a Supabase project. In the SQL Editor run `backend/supabase/schema.sql`. It creates the tables, the `cache_key_stats` view and the `pg_cron` job that imports books from the Open Library API once a day (it also runs one import right away).
+2. `cp backend/.env.example backend/.env` and fill in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 3. `cp frontend/.env.example frontend/.env`.
-4. Install and start both apps:
+4. Start both apps:
 
 ```bash
 cd backend && npm install && npm run dev
@@ -46,26 +46,22 @@ cd backend && npm test
 
 ```
 backend/src/
-  main.ts            composition root
-  proxy/             the pattern, independent of any domain
-    IDataFetcher.ts, CacheProxy.ts, RateLimitProxy.ts, MetricsProxy.ts, cacheKey.ts, CacheSettings.ts
-    store/  eviction/  rate-limit/  metrics/  events/
-  sources/           createSource builds one proxy chain per data source, SourceRegistry
-  readinglist/       the user's reading list in Supabase
-  history/           observers and store that save events, metrics, runs and settings
-  catalog/           books in Supabase (RealSubject + CatalogEditor for writes)
-  openlibrary/       openlibrary.org search and book details (RealSubjects)
-  benchmark/         seeded workload + concurrent runner
-  http/              Fastify routes (books, openlibrary, sources, events + SSE, benchmark)
-  shared/            clock, sleep, HTTP client, percentiles, seeded random
-backend/test/        mirrors src/
+  kit/               reusable proxy kit, no domain code (see kit/README.md)
+  modules/           one Fastify plugin per feature: routes → service → repository
+    catalog/         catalogue search and book details over Supabase
+    library/         reading list: repository, LibraryFetcher, LibraryService
+    sources/         describe and configure every proxy chain
+    events/          live SSE stream and cursor-paged history
+    history/         recorders (observers) and the Supabase history repository
+    benchmark/       seeded workload, proxy vs. direct
+  shared/            HttpError, Supabase client, row mapping
+  app.ts             builds the Fastify app
+  main.ts            composition root: builds the three chains and wires everything
+backend/supabase/    schema.sql (fresh install) and migrations
+backend/test/        kit/ and modules/
 
 frontend/src/
-  routes/            discover, book details, reading list, catalogue, monitor, chain, lab, events, history, benchmark, settings
-  features/          books, openlibrary, readinglist, cache, chain, events, history, benchmark, settings, sources
-  layout/            app shell, sidebar, top bar, command palette, theme
-  ui/                design-system primitives and charts
-  lib/               HTTP client and helpers
-
-docs/                project documentation (Word and PDF) and figures
+  routes/            discover, book, library, monitor, chain, lab, events, history, benchmark
+  features/          library, openlibrary, sources, chain, cache, events, history, benchmark
+  layout/  ui/  lib/
 ```

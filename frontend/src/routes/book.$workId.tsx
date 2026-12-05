@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, BookOpen, Plus, Trash2 } from 'lucide-react'
-import { openLibraryApi } from '#/features/openlibrary/api'
+import { catalogApi } from '#/features/catalog/api'
 import { RatingStars } from '#/features/library/components/RatingStars'
 import { StatusControl } from '#/features/library/components/StatusControl'
 import { useLibrary, useLibraryActions } from '#/features/library/hooks'
@@ -24,7 +24,7 @@ function BookPage() {
 
   const details = useQuery({
     queryKey: ['work', workId],
-    queryFn: () => measureRequest('works', () => openLibraryApi.work(workId)),
+    queryFn: () => measureRequest('book', () => catalogApi.book(workId)),
     staleTime: 0,
   })
 
@@ -51,7 +51,7 @@ function BookPage() {
 
       {details.isPending ? (
         <p className="py-16 text-center text-sm text-muted-foreground">
-          Loading the book and its authors from openlibrary.org…
+          Loading the book from the catalogue…
         </p>
       ) : (
         book && (
@@ -73,7 +73,7 @@ function BookPage() {
                   {book.title}
                 </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {[book.authors.join(', '), book.firstPublishDate]
+                  {[book.authors.join(', '), book.firstPublishYear]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
@@ -107,19 +107,7 @@ function BookPage() {
                 ) : (
                   <Button
                     disabled={add.isPending}
-                    onClick={() =>
-                      add.mutate({
-                        workId,
-                        title: book.title,
-                        authors: book.authors,
-                        coverUrl: book.coverUrl,
-                        firstPublishYear:
-                          Number.parseInt(
-                            book.firstPublishDate?.match(/\d{4}/)?.[0] ?? '',
-                            10,
-                          ) || undefined,
-                      })
-                    }
+                    onClick={() => add.mutate(workId)}
                   >
                     <Plus size={14} /> Add to reading list
                   </Button>

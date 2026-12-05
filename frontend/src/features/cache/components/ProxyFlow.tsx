@@ -66,7 +66,7 @@ export function ProxyFlow({ outcome, source }: ProxyFlowProps) {
       <p className="mt-4 min-h-5 text-sm text-muted-foreground">
         {outcome
           ? captions[outcome]
-          : 'The client only sees IDataFetcher, so it cannot tell the proxy from the real fetcher.'}
+          : 'The client only sees DataFetcher, so it cannot tell the proxy from the real fetcher.'}
       </p>
     </div>
   )

@@ -12,8 +12,10 @@ import {
   MinuteMetrics,
   SettingsChange,
 } from '../src/modules/history/types';
-import { BookUpdate, LibraryRepository } from '../src/modules/library/LibraryRepository';
-import { LibraryBook, LibraryQuery, NewLibraryBook } from '../src/modules/library/types';
+import { BookRepository } from '../src/modules/catalog/BookRepository';
+import { Book, CatalogPage, CatalogQuery } from '../src/modules/catalog/types';
+import { LibraryRepository } from '../src/modules/library/LibraryRepository';
+import { BookChanges, LibraryEntry, LibraryQuery } from '../src/modules/library/types';
 import { HttpError } from '../src/shared/HttpError';
 
 export class FakeClock implements Clock {
@@ -84,40 +86,60 @@ export function testContext(source = 'books') {
 
 export const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-export class InMemoryLibrary implements LibraryRepository {
-  books: LibraryBook[] = [];
-  listCalls = 0;
+export const book = (workId: string, title: string): Book => ({ workId, title, authors: ['Author'], subjects: [] });
 
-  async list({ status }: LibraryQuery): Promise<LibraryBook[]> {
-    this.listCalls += 1;
-    return this.books.filter((book) => !status || book.status === status);
+export class InMemoryBooks implements BookRepository {
+  searches = 0;
+
+  constructor(readonly books: Book[] = [book('OL27482W', 'The Hobbit'), book('OL893414W', 'Dune')]) {}
+
+  async search({ search }: CatalogQuery): Promise<CatalogPage> {
+    this.searches += 1;
+    const items = this.books.filter((candidate) => candidate.title.toLowerCase().includes(search));
+    return { items, total: items.length };
   }
 
-  async add(book: NewLibraryBook): Promise<LibraryBook> {
-    if (this.books.some((existing) => existing.workId === book.workId)) throw new HttpError(409, 'duplicate');
-    const created: LibraryBook = {
-      authors: [],
-      ...book,
-      id: `00000000-0000-4000-8000-${String(this.books.length).padStart(12, '0')}`,
-      subjects: [],
+  async find(workId: string): Promise<Book | undefined> {
+    return this.books.find((candidate) => candidate.workId === workId);
+  }
+}
+
+export class InMemoryLibrary implements LibraryRepository {
+  entries: LibraryEntry[] = [];
+  listCalls = 0;
+
+  constructor(private readonly catalog = new InMemoryBooks()) {}
+
+  async list({ status }: LibraryQuery): Promise<LibraryEntry[]> {
+    this.listCalls += 1;
+    return this.entries.filter((entry) => !status || entry.status === status);
+  }
+
+  async add(workId: string): Promise<LibraryEntry> {
+    const found = await this.catalog.find(workId);
+    if (!found) throw new HttpError(404, 'not in catalogue');
+    if (this.entries.some((entry) => entry.workId === workId)) throw new HttpError(409, 'duplicate');
+    const entry: LibraryEntry = {
+      ...found,
+      id: `00000000-0000-4000-8000-${String(this.entries.length).padStart(12, '0')}`,
       status: 'to_read',
       addedAt: '2026-12-05T00:00:00.000Z',
       updatedAt: '2026-12-05T00:00:00.000Z',
     };
-    this.books.push(created);
-    return created;
+    this.entries.push(entry);
+    return entry;
   }
 
-  async update(id: string, changes: BookUpdate): Promise<LibraryBook | undefined> {
-    const book = this.books.find((existing) => existing.id === id);
-    if (book) Object.assign(book, changes, { rating: changes.rating ?? book.rating });
-    return book;
+  async update(id: string, changes: BookChanges): Promise<LibraryEntry | undefined> {
+    const entry = this.entries.find((existing) => existing.id === id);
+    if (entry) Object.assign(entry, changes, { rating: changes.rating ?? entry.rating });
+    return entry;
   }
 
   async remove(id: string): Promise<boolean> {
-    const before = this.books.length;
-    this.books = this.books.filter((book) => book.id !== id);
-    return this.books.length < before;
+    const before = this.entries.length;
+    this.entries = this.entries.filter((entry) => entry.id !== id);
+    return this.entries.length < before;
   }
 }
 

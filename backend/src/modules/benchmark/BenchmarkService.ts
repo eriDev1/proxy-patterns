@@ -4,7 +4,7 @@ import { DataFetcher } from '../../kit/DataFetcher';
 import { RateLimitError } from '../../kit/RateLimitError';
 import { HttpError } from '../../shared/HttpError';
 import { BenchmarkRun } from '../history/types';
-import { LibraryBook, LibraryQuery } from '../library/types';
+import { CatalogPage, CatalogQuery } from '../catalog/types';
 import { WorkloadOptions, buildWorkload } from './workload';
 
 export type BenchmarkMode = 'proxy' | 'direct';
@@ -21,7 +21,7 @@ export class BenchmarkService {
   private running = false;
 
   constructor(
-    private readonly source: CachedSource<LibraryQuery, LibraryBook[]>,
+    private readonly source: CachedSource<CatalogQuery, CatalogPage>,
     private readonly saveRun: (run: BenchmarkRun) => Promise<void>,
     private readonly clock: Clock
   ) {}
@@ -41,7 +41,7 @@ export class BenchmarkService {
   }
 
   private async measure(
-    fetcher: DataFetcher<LibraryQuery, LibraryBook[]>,
+    fetcher: DataFetcher<CatalogQuery, CatalogPage>,
     options: BenchmarkOptions
   ): Promise<BenchmarkRun> {
     const queries = buildWorkload(options);
@@ -56,7 +56,7 @@ export class BenchmarkService {
         const search = queries[next++];
         const startedAt = this.clock.now();
         try {
-          await fetcher.fetch({ search });
+          await fetcher.fetch({ search, page: 1 });
         } catch (error) {
           failed += 1;
           if (error instanceof RateLimitError) throttled += 1;

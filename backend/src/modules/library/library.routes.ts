@@ -1,28 +1,19 @@
 import { FastifyPluginAsync } from 'fastify';
 import { LibraryService } from './LibraryService';
-import { BookChanges, LibraryQuery, NewLibraryBook, READING_STATUSES } from './types';
+import { BookChanges, LibraryQuery, READING_STATUSES } from './types';
 
 const idParams = { type: 'object', properties: { id: { type: 'string', format: 'uuid' } } } as const;
 
 const listSchema = {
-  querystring: {
-    type: 'object',
-    properties: { status: { type: 'string', enum: READING_STATUSES }, search: { type: 'string', maxLength: 100 } },
-  },
+  querystring: { type: 'object', properties: { status: { type: 'string', enum: READING_STATUSES } } },
 } as const;
 
 const addSchema = {
   body: {
     type: 'object',
-    required: ['workId', 'title'],
+    required: ['workId'],
     additionalProperties: false,
-    properties: {
-      workId: { type: 'string', pattern: '^OL[0-9]+W$' },
-      title: { type: 'string', minLength: 1, maxLength: 300 },
-      authors: { type: 'array', items: { type: 'string', maxLength: 200 }, maxItems: 10, default: [] },
-      coverUrl: { type: 'string', maxLength: 300 },
-      firstPublishYear: { type: 'integer' },
-    },
+    properties: { workId: { type: 'string', pattern: '^OL[0-9]+W$' } },
   },
 } as const;
 
@@ -42,8 +33,8 @@ const updateSchema = {
 export const libraryRoutes: FastifyPluginAsync<{ service: LibraryService }> = async (app, { service }) => {
   app.get<{ Querystring: LibraryQuery }>('/', { schema: listSchema }, (request) => service.list(request.query));
 
-  app.post<{ Body: NewLibraryBook }>('/', { schema: addSchema }, async (request, reply) =>
-    reply.code(201).send(await service.add(request.body))
+  app.post<{ Body: { workId: string } }>('/', { schema: addSchema }, async (request, reply) =>
+    reply.code(201).send(await service.add(request.body.workId))
   );
 
   app.patch<{ Params: { id: string }; Body: BookChanges }>('/:id', { schema: updateSchema }, (request) =>
@@ -54,6 +45,4 @@ export const libraryRoutes: FastifyPluginAsync<{ service: LibraryService }> = as
     await service.remove(request.params.id);
     return reply.code(204).send();
   });
-
-  app.post('/sync', () => service.sync());
 };

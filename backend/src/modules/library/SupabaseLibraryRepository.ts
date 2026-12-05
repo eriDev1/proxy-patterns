@@ -1,31 +1,42 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { HttpError } from '../../shared/HttpError';
 import { fromRow, orThrow, toRow } from '../../shared/rows';
-import { BookUpdate, LibraryRepository } from './LibraryRepository';
-import { LibraryBook, LibraryQuery, NewLibraryBook } from './types';
+import { Book, BOOK_COLUMNS } from '../catalog/types';
+import { LibraryRepository } from './LibraryRepository';
+import { BookChanges, LibraryEntry, LibraryQuery } from './types';
 
+const ENTRY_COLUMNS = `id,status,rating,added_at,updated_at,book:books(${BOOK_COLUMNS})`;
 const UNIQUE_VIOLATION = '23505';
+
+type EntryRow = Record<string, unknown> & { book: Record<string, unknown> };
+
+function toEntry({ book, ...entry }: EntryRow): LibraryEntry {
+  return { ...fromRow<Book>(book), ...fromRow<Omit<LibraryEntry, keyof Book>>(entry) };
+}
 
 export class SupabaseLibraryRepository implements LibraryRepository {
   constructor(private readonly supabase: SupabaseClient) {}
 
-  async list({ status, search }: LibraryQuery): Promise<LibraryBook[]> {
-    let query = this.table().select('*').order('added_at', { ascending: false });
+  async list({ status }: LibraryQuery): Promise<LibraryEntry[]> {
+    let query = this.table().select(ENTRY_COLUMNS).order('added_at', { ascending: false });
     if (status) query = query.eq('status', status);
-    if (search) query = query.ilike('title', `%${search}%`);
-    return orThrow(await query).map((row) => fromRow<LibraryBook>(row));
+    return orThrow(await query).map((row) => toEntry(row as unknown as EntryRow));
   }
 
-  async add(book: NewLibraryBook): Promise<LibraryBook> {
-    const result = await this.table().insert(toRow(book)).select('*').single();
-    if (result.error?.code === UNIQUE_VIOLATION) throw new HttpError(409, `${book.title} is already in your library`);
-    return fromRow(orThrow(result));
+  async add(workId: string): Promise<LibraryEntry> {
+    const book = orThrow<{ id: string } | null>(
+      await this.supabase.from('books').select('id').eq('work_id', workId).maybeSingle()
+    );
+    if (!book) throw new HttpError(404, `Book ${workId} is not in the catalogue`);
+    const result = await this.table().insert({ book_id: book.id }).select(ENTRY_COLUMNS).single();
+    if (result.error?.code === UNIQUE_VIOLATION) throw new HttpError(409, 'This book is already in your library');
+    return toEntry(orThrow(result) as unknown as EntryRow);
   }
 
-  async update(id: string, changes: BookUpdate): Promise<LibraryBook | undefined> {
+  async update(id: string, changes: BookChanges): Promise<LibraryEntry | undefined> {
     const row = { ...toRow(changes), updated_at: new Date().toISOString() };
-    const data = orThrow(await this.table().update(row).eq('id', id).select('*').maybeSingle());
-    return data ? fromRow(data) : undefined;
+    const data = orThrow(await this.table().update(row).eq('id', id).select(ENTRY_COLUMNS).maybeSingle());
+    return data ? toEntry(data as unknown as EntryRow) : undefined;
   }
 
   async remove(id: string): Promise<boolean> {
@@ -33,6 +44,6 @@ export class SupabaseLibraryRepository implements LibraryRepository {
   }
 
   private table() {
-    return this.supabase.from('books');
+    return this.supabase.from('reading_list');
   }
 }

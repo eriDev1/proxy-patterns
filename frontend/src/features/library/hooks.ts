@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { measureRequest } from '#/features/sources/measureRequest'
 import { libraryApi, libraryKeys } from './api'
-import type { BookChanges, NewLibraryBook } from './types'
+import type { BookChanges } from './types'
 
 export function useLibrary() {
   const query = useQuery({
@@ -20,7 +20,7 @@ export function useLibraryActions() {
 
   return {
     add: useMutation({
-      mutationFn: (book: NewLibraryBook) => libraryApi.add(book),
+      mutationFn: (workId: string) => libraryApi.add(workId),
       onSuccess,
     }),
     update: useMutation({
@@ -32,6 +32,5 @@ export function useLibraryActions() {
       mutationFn: (id: string) => libraryApi.remove(id),
       onSuccess,
     }),
-    sync: useMutation({ mutationFn: libraryApi.sync, onSuccess }),
   }
 }

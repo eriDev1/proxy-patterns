@@ -3,13 +3,13 @@ import { BookOpen, Check, Plus } from 'lucide-react'
 import { STATUS_LABELS } from '#/features/library/types'
 import type { LibraryBook } from '#/features/library/types'
 import { Button } from '#/ui/Button'
-import type { SearchHit } from '../types'
+import type { Book } from '../types'
 
 interface BookCoverCardProps {
-  book: SearchHit
+  book: Book
   entry?: LibraryBook
   adding: boolean
-  onAdd: (book: SearchHit) => void
+  onAdd: (book: Book) => void
 }
 
 export function BookCoverCard({

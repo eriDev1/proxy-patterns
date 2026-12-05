@@ -26,9 +26,9 @@ type SourceFilter = 'all' | SourceName
 
 const SOURCE_OPTIONS = [
   { value: 'all', label: 'All sources' },
+  { value: 'catalog', label: 'Catalogue' },
+  { value: 'book', label: 'Book details' },
   { value: 'library', label: 'Library' },
-  { value: 'openlibrary', label: 'Search' },
-  { value: 'works', label: 'Book details' },
 ] as const
 
 const TYPES = Object.keys(eventAppearance) as CacheEventType[]

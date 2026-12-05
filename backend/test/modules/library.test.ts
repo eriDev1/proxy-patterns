@@ -1,24 +1,15 @@
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 import { ProxyChain } from '../../src/kit/ProxyChain';
-import { RateLimitError } from '../../src/kit/RateLimitError';
 import { LibraryFetcher } from '../../src/modules/library/LibraryFetcher';
 import { LibraryService } from '../../src/modules/library/LibraryService';
 import { libraryRoutes } from '../../src/modules/library/library.routes';
-import { WorkDetails, WorkQuery } from '../../src/modules/openlibrary/types';
 import { InMemoryLibrary, testContext } from '../fakes';
 
-const hobbit = { workId: 'OL27482W', title: 'The Hobbit', authors: ['J.R.R. Tolkien'] };
+const hobbit = { workId: 'OL27482W' };
 
-function setup(
-  works: (query: WorkQuery) => Promise<WorkDetails> = async ({ workId }) => ({
-    workId,
-    title: 'The Hobbit',
-    authors: ['J.R.R. Tolkien'],
-    subjects: [],
-  })
-) {
-  const { context, clock } = testContext('library');
+function setup() {
+  const { context } = testContext('library');
   const repository = new InMemoryLibrary();
   const library = new ProxyChain(
     { name: 'library', label: 'Library', description: '' },
@@ -28,8 +19,8 @@ function setup(
     .delay(1_500)
     .cache({ ttlMs: 30_000 })
     .build();
-  const service = new LibraryService(repository, library, { fetch: works }, clock);
-  return { repository, service, clock };
+  const service = new LibraryService(repository, library);
+  return { repository, service };
 }
 
 describe('LibraryService', () => {
@@ -37,57 +28,11 @@ describe('LibraryService', () => {
     const { service, repository } = setup();
     await service.list({});
     await service.list({});
-    await service.add(hobbit);
+    await service.add(hobbit.workId);
     const books = await service.list({});
 
     expect(repository.listCalls).toBe(2);
     expect(books.map((book) => book.title)).toEqual(['The Hobbit']);
-  });
-
-  it('syncs saved books from Open Library and reports what changed', async () => {
-    const { service, repository } = setup(async ({ workId }) =>
-      workId === 'OL1W'
-        ? Promise.reject(new Error('gone'))
-        : {
-            workId,
-            title: 'The Hobbit',
-            authors: ['J.R.R. Tolkien'],
-            subjects: ['Fantasy'],
-            description: 'There and back again',
-          }
-    );
-    await service.add(hobbit);
-    await service.add({ workId: 'OL1W', title: 'Lost', authors: [] });
-
-    expect(await service.sync()).toEqual({ updated: 1, unchanged: 0, failed: 1 });
-    expect(repository.books[0]).toMatchObject({
-      description: 'There and back again',
-      subjects: ['Fantasy'],
-      syncedAt: expect.any(String),
-    });
-    expect(await service.sync()).toEqual({ updated: 0, unchanged: 1, failed: 1 });
-  });
-
-  it('waits and retries when the works chain is rate limited', async () => {
-    let calls = 0;
-    const { service, clock } = setup(async ({ workId }) => {
-      calls += 1;
-      if (calls === 1) throw new RateLimitError('works', 300);
-      return { workId, title: 'The Hobbit', authors: ['J.R.R. Tolkien'], subjects: [] };
-    });
-    await service.add(hobbit);
-
-    expect(await service.sync()).toEqual({ updated: 0, unchanged: 1, failed: 0 });
-    expect(clock.slept).toContain(300);
-  });
-
-  it('runs one sync at a time', async () => {
-    const { service } = setup();
-    await service.add(hobbit);
-
-    const [first, second] = [service.sync(), service.sync()];
-    expect(first).toBe(second);
-    await first;
   });
 });
 
@@ -108,6 +53,8 @@ describe('library routes', () => {
 
   it('validates input and answers 404 for an unknown book', async () => {
     const server = await app();
+    const notInCatalogue = await server.inject({ method: 'POST', url: '/library', payload: { workId: 'OL1W' } });
+    expect(notInCatalogue.statusCode).toBe(404);
     const invalid = await server.inject({ method: 'POST', url: '/library', payload: { ...hobbit, workId: 'abc' } });
     const badRating = await server.inject({
       method: 'PATCH',

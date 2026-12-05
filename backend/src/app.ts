@@ -10,15 +10,15 @@ import { HistoryRepository } from './modules/history/HistoryRepository';
 import { historyRoutes } from './modules/history/history.routes';
 import { LibraryService } from './modules/library/LibraryService';
 import { libraryRoutes } from './modules/library/library.routes';
-import { openLibraryRoutes } from './modules/openlibrary/openlibrary.routes';
-import { SearchPage, SearchQuery, WorkDetails, WorkQuery } from './modules/openlibrary/types';
+import { catalogRoutes } from './modules/catalog/catalog.routes';
+import { Book, BookQuery, CatalogPage, CatalogQuery } from './modules/catalog/types';
 import { SourcesService } from './modules/sources/SourcesService';
 import { sourceRoutes } from './modules/sources/sources.routes';
 
 export interface AppDependencies {
   bus: EventBus;
-  search: DataFetcher<SearchQuery, SearchPage>;
-  works: DataFetcher<WorkQuery, WorkDetails>;
+  search: DataFetcher<CatalogQuery, CatalogPage>;
+  books: DataFetcher<BookQuery, Book>;
   library: LibraryService;
   sources: SourcesService;
   benchmark: BenchmarkService;
@@ -28,7 +28,7 @@ export interface AppDependencies {
 }
 
 export async function buildApp(dependencies: AppDependencies): Promise<FastifyInstance> {
-  const { bus, search, works, library, sources, benchmark, history, corsOrigin } = dependencies;
+  const { bus, search, books, library, sources, benchmark, history, corsOrigin } = dependencies;
   const app = Fastify({ logger: dependencies.logger ?? false, disableRequestLogging: true });
 
   await app.register(cors, { origin: corsOrigin, methods: ['GET', 'POST', 'PATCH', 'DELETE'] });
@@ -41,7 +41,7 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
   });
 
   app.get('/health', async () => ({ status: 'ok' }));
-  await app.register(openLibraryRoutes, { prefix: '/openlibrary', search, works });
+  await app.register(catalogRoutes, { prefix: '/catalog', search, books });
   await app.register(libraryRoutes, { prefix: '/library', service: library });
   await app.register(sourceRoutes, { prefix: '/sources', service: sources });
   await app.register(eventRoutes, { prefix: '/events', bus, repository: history, corsOrigin });
