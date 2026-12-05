@@ -25,7 +25,7 @@ import { createHttpGetJson } from './shared/httpGetJson';
 import { readNumber } from './shared/readNumber';
 
 const USER_AGENT = 'CachingProxyDemo/1.0 (university design patterns project)';
-const UPSTREAM_TIMEOUT_MS = 10_000;
+const UPSTREAM_TIMEOUT_MS = 20_000;
 const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:3000';
 
 const app = Fastify({ logger: true, disableRequestLogging: true });

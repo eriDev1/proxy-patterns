@@ -1,28 +1,29 @@
 import type { ReactNode } from 'react'
+import { cn } from './cn'
 
 interface StatCardProps {
   label: string
   value: ReactNode
-  hint?: string
-  accent?: string
+  hint?: ReactNode
+  dotClassName?: string
 }
 
 export function StatCard({
   label,
   value,
   hint,
-  accent = 'bg-zinc-300',
+  dotClassName = 'bg-muted-foreground',
 }: StatCardProps) {
   return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-xs">
-      <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
-        <span className={`h-1.5 w-1.5 rounded-full ${accent}`} />
+    <section className="rounded-lg border border-line bg-card px-5 py-4">
+      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <span className={cn('size-2 rounded-full', dotClassName)} />
         {label}
       </div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-zinc-900">
+      <div className="mt-2 text-2xl font-semibold tabular-nums text-foreground">
         {value}
       </div>
-      {hint && <div className="mt-1 text-xs text-zinc-400">{hint}</div>}
-    </div>
+      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+    </section>
   )
 }

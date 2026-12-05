@@ -1,29 +1,33 @@
 import { ArrowRight, Database, Monitor, ShieldCheck } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { PlaygroundOutcome } from '#/features/cache/usePlayground'
 import { formatMs } from '#/lib/format'
+import type { Outcome } from '#/features/sources/measureRequest'
+import type { SourceSummary } from '#/features/sources/types'
+import { cn } from '#/ui/cn'
 
 interface ProxyFlowProps {
-  outcome?: PlaygroundOutcome
-  latencyMs: number
+  outcome?: Outcome
+  source?: SourceSummary
 }
 
 type NodeState = 'idle' | 'active' | 'skipped'
 
 const nodeClasses: Record<NodeState, string> = {
-  idle: 'border-zinc-200 bg-white text-zinc-700',
-  active: 'border-zinc-900 bg-zinc-900 text-white shadow-lg shadow-zinc-900/10',
-  skipped: 'border-dashed border-zinc-200 bg-zinc-50 text-zinc-400',
+  idle: 'border-line-secondary bg-card text-foreground',
+  active: 'border-primary bg-primary text-primary-foreground',
+  skipped: 'border-dashed border-line-secondary bg-paper text-muted-foreground',
 }
 
-const outcomeCaption: Record<PlaygroundOutcome, string> = {
-  HIT: 'Served from memory. The DataFetcher was never called.',
-  MISS: 'Cache miss. The proxy forwarded the call to the slow DataFetcher and stored the result.',
+const captions: Record<Outcome, string> = {
+  HIT: 'Served from memory. The real fetcher was never called.',
+  MISS: 'Cache miss. The proxy forwarded the call to the slow real fetcher and stored the result.',
+  STALE:
+    'Served an expired value instantly while a background refresh updates the cache.',
   COALESCED:
-    'Joined a request already in flight. No extra call reached the DataFetcher.',
+    'Joined a request already in flight. No extra call reached the real fetcher.',
 }
 
-export function ProxyFlow({ outcome, latencyMs }: ProxyFlowProps) {
+export function ProxyFlow({ outcome, source }: ProxyFlowProps) {
   const reachesFetcher = outcome === 'MISS'
   const fetcherState: NodeState = !outcome
     ? 'idle'
@@ -31,6 +35,11 @@ export function ProxyFlow({ outcome, latencyMs }: ProxyFlowProps) {
       ? 'active'
       : 'skipped'
   const proxyState: NodeState = outcome ? 'active' : 'idle'
+  const latency = source?.settings.latencyMs
+  const fetcherSubtitle =
+    latency === null || latency === undefined
+      ? 'over the internet'
+      : `+ ${formatMs(latency)} latency`
 
   return (
     <div>
@@ -38,51 +47,60 @@ export function ProxyFlow({ outcome, latencyMs }: ProxyFlowProps) {
         <FlowNode
           icon={Monitor}
           title="Client"
-          subtitle="Use case · UI"
+          subtitle="route handler"
           state={proxyState}
         />
         <Connector active={!!outcome} />
         <FlowNode
           icon={ShieldCheck}
           title="CacheProxy"
-          subtitle="TTL · LRU · coalescing"
+          subtitle={`TTL · ${source?.settings.evictionPolicy.toUpperCase() ?? 'LRU'} · coalescing`}
           state={proxyState}
         />
         <Connector active={reachesFetcher} />
         <FlowNode
           icon={Database}
-          title="DataFetcher"
-          subtitle={`Supabase + ${formatMs(latencyMs)}`}
+          title={source?.label ?? 'Real fetcher'}
+          subtitle={fetcherSubtitle}
           state={fetcherState}
         />
       </div>
-      <p className="mt-4 min-h-5 text-xs text-zinc-500">
+      <p className="mt-4 min-h-5 text-sm text-muted-foreground">
         {outcome
-          ? outcomeCaption[outcome]
-          : 'Both classes implement IDataFetcher, so the client cannot tell them apart.'}
+          ? captions[outcome]
+          : 'The client only sees IDataFetcher, so it cannot tell the proxy from the real fetcher.'}
       </p>
     </div>
   )
 }
 
-interface FlowNodeProps {
+function FlowNode({
+  icon: Icon,
+  title,
+  subtitle,
+  state,
+}: {
   icon: LucideIcon
   title: string
   subtitle: string
   state: NodeState
-}
-
-function FlowNode({ icon: Icon, title, subtitle, state }: FlowNodeProps) {
+}) {
   return (
     <div
-      className={`rounded-xl border px-4 py-3 transition-all duration-300 ${nodeClasses[state]}`}
+      className={cn(
+        'rounded-lg border px-4 py-3 transition-colors duration-300',
+        nodeClasses[state],
+      )}
     >
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Icon size={15} />
-        {title}
+        <span className="truncate">{title}</span>
       </div>
       <div
-        className={`mt-0.5 text-[11px] ${state === 'active' ? 'text-zinc-300' : 'text-zinc-400'}`}
+        className={cn(
+          'mt-0.5 truncate text-xs',
+          state === 'active' ? 'opacity-75' : 'text-muted-foreground',
+        )}
       >
         {subtitle}
       </div>
@@ -94,7 +112,10 @@ function Connector({ active }: { active: boolean }) {
   return (
     <ArrowRight
       size={16}
-      className={`transition-colors duration-300 ${active ? 'text-zinc-900' : 'text-zinc-300'}`}
+      className={cn(
+        'transition-colors duration-300',
+        active ? 'text-primary' : 'text-line-secondary',
+      )}
     />
   )
 }

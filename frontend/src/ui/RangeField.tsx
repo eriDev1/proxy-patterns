@@ -5,6 +5,7 @@ interface RangeFieldProps {
   max: number
   step: number
   format: (value: number) => string
+  hint?: string
   onChange: (value: number) => void
 }
 
@@ -15,13 +16,14 @@ export function RangeField({
   max,
   step,
   format,
+  hint,
   onChange,
 }: RangeFieldProps) {
   return (
     <label className="block">
-      <span className="mb-2 flex items-center justify-between text-xs">
-        <span className="font-medium text-zinc-700">{label}</span>
-        <span className="font-mono tabular-nums text-zinc-500">
+      <span className="mb-2 flex items-center justify-between text-sm">
+        <span className="font-medium text-foreground">{label}</span>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {format(value)}
         </span>
       </span>
@@ -34,6 +36,9 @@ export function RangeField({
         onChange={(event) => onChange(Number(event.target.value))}
         className="w-full"
       />
+      {hint && (
+        <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
+      )}
     </label>
   )
 }

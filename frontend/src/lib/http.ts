@@ -1,4 +1,4 @@
-function readApiUrl(): string {
+export function apiUrl(): string {
   const base = (import.meta.env.VITE_API_URL as string | undefined)?.trim()
   if (!base) {
     throw new Error(
@@ -9,7 +9,7 @@ function readApiUrl(): string {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${readApiUrl()}${path}`, {
+  const response = await fetch(`${apiUrl()}${path}`, {
     ...init,
     cache: 'no-store',
     headers: init.body ? { 'Content-Type': 'application/json' } : undefined,

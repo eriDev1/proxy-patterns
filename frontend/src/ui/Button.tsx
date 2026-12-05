@@ -1,20 +1,20 @@
 import type { ButtonHTMLAttributes } from 'react'
+import { cn } from './cn'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type ButtonSize = 'sm' | 'md'
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-zinc-900 text-white hover:bg-zinc-800 disabled:bg-zinc-300',
+  primary: 'bg-primary text-primary-foreground hover:opacity-90',
   secondary:
-    'bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-50 hover:text-zinc-900 disabled:text-zinc-300',
-  ghost:
-    'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 disabled:text-zinc-300',
-  danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
+    'border border-line-secondary bg-card text-foreground hover:bg-paper',
+  ghost: 'text-muted-foreground hover:bg-paper hover:text-foreground',
+  danger: 'bg-danger text-white hover:opacity-90',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5',
-  md: 'h-9 px-4 text-sm gap-2',
+  sm: 'h-7 gap-1.5 px-2.5 text-xs',
+  md: 'h-8 gap-2 px-3 text-sm',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -26,13 +26,18 @@ export function Button({
   variant = 'primary',
   size = 'md',
   type = 'button',
-  className = '',
+  className,
   ...props
 }: ButtonProps) {
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center rounded-lg font-medium transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={cn(
+        'inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50',
+        variantClasses[variant],
+        sizeClasses[size],
+        className,
+      )}
       {...props}
     />
   )

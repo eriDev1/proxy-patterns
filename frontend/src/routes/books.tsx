@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { BookOpen, Plus, Search, Timer } from 'lucide-react'
+import { Plus, Search, Timer } from 'lucide-react'
 import { AddBookForm } from '#/features/books/components/AddBookForm'
 import { BookTable } from '#/features/books/components/BookTable'
 import { Pagination } from '#/features/books/components/Pagination'
@@ -41,16 +41,14 @@ function CataloguePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="mx-auto max-w-7xl">
       <PageHeader
-        icon={BookOpen}
-        title="Catalogue"
-        count={total}
-        description="Reads go through the CacheProxy. Adding or deleting a book invalidates it."
+        title={`Book catalogue · ${total}`}
+        description="Reads go through the proxy chain. Adding or deleting a book invalidates the cache."
         actions={
           <>
             {responseTime !== undefined && (
-              <span className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs tabular-nums text-zinc-500">
+              <span className="flex items-center gap-1.5 rounded-md border border-line-secondary bg-card px-2.5 py-1.5 text-xs tabular-nums text-muted-foreground">
                 <Timer size={13} />
                 {formatMs(responseTime)}
               </span>
@@ -71,7 +69,7 @@ function CataloguePage() {
       <div className="relative mb-4">
         <Search
           size={15}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <input
           value={searchInput}
@@ -85,7 +83,7 @@ function CataloguePage() {
         <ErrorMessage message={bookPage.error?.message} />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-lg border border-line bg-card">
         <BookTable
           books={books}
           isLoading={bookPage.isPending}

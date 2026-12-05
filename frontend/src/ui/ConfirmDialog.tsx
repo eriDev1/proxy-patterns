@@ -1,5 +1,5 @@
-import { Modal } from './Modal'
 import { Button } from './Button'
+import { Modal } from './Modal'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -22,7 +22,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Modal open={open} onClose={onCancel} title={title}>
-      <p className="mb-6 text-sm text-zinc-600">{message}</p>
+      <p className="mb-5 text-sm text-muted-foreground">{message}</p>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
           Cancel

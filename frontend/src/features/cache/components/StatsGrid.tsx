@@ -1,57 +1,50 @@
-import { StatCard } from '#/ui/StatCard'
 import { formatMs, formatPercent } from '#/lib/format'
-import type { CacheStats } from '#/features/cache/types'
+import type { SourceSummary } from '#/features/sources/types'
+import { StatCard } from '#/ui/StatCard'
 
-interface StatsGridProps {
-  stats?: CacheStats
-  entryCount: number
-}
-
-export function StatsGrid({ stats, entryCount }: StatsGridProps) {
-  const counts = stats?.counts
-  const requests = counts ? counts.HIT + counts.MISS + counts.COALESCED : 0
-
+export function StatsGrid({ source }: { source?: SourceSummary }) {
+  const counts = source?.stats.counts
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       <StatCard
         label="Hit ratio"
-        value={stats ? formatPercent(stats.hitRatio) : '–'}
-        hint={`${requests} requests`}
-        accent="bg-zinc-900"
+        value={source ? formatPercent(source.stats.hitRatio) : '–'}
+        hint={`${source?.stats.requests ?? 0} requests`}
+        dotClassName="bg-primary"
       />
       <StatCard
         label="Hits"
-        value={counts?.HIT ?? '–'}
-        hint="served from memory"
-        accent="bg-emerald-500"
+        value={counts ? counts.HIT + counts.STALE : '–'}
+        hint={counts ? `${counts.STALE} served stale` : undefined}
+        dotClassName="bg-hit"
       />
       <StatCard
         label="Misses"
         value={counts?.MISS ?? '–'}
-        hint="sent to the fetcher"
-        accent="bg-amber-500"
+        hint="sent to the real fetcher"
+        dotClassName="bg-miss"
       />
       <StatCard
         label="Coalesced"
         value={counts?.COALESCED ?? '–'}
         hint="joined in-flight calls"
-        accent="bg-violet-500"
+        dotClassName="bg-coalesced"
       />
       <StatCard
         label="Avg. miss cost"
-        value={stats ? formatMs(stats.avgMissMs) : '–'}
+        value={source ? formatMs(source.stats.avgMissMs) : '–'}
         hint="what every hit saves"
-        accent="bg-sky-500"
+        dotClassName="bg-stale"
       />
       <StatCard
         label="Live entries"
-        value={entryCount}
+        value={source?.entries ?? '–'}
         hint={
           counts
             ? `${counts.EXPIRED} expired · ${counts.EVICT} evicted`
             : undefined
         }
-        accent="bg-indigo-500"
+        dotClassName="bg-muted-foreground"
       />
     </div>
   )

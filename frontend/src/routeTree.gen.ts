@@ -9,12 +9,48 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as OpenlibraryRouteImport } from './routes/openlibrary'
+import { Route as LabRouteImport } from './routes/lab'
+import { Route as EventsRouteImport } from './routes/events'
+import { Route as ChainRouteImport } from './routes/chain'
 import { Route as BooksRouteImport } from './routes/books'
+import { Route as BenchmarkRouteImport } from './routes/benchmark'
 import { Route as IndexRouteImport } from './routes/index'
 
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpenlibraryRoute = OpenlibraryRouteImport.update({
+  id: '/openlibrary',
+  path: '/openlibrary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabRoute = LabRouteImport.update({
+  id: '/lab',
+  path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsRoute = EventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChainRoute = ChainRouteImport.update({
+  id: '/chain',
+  path: '/chain',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BooksRoute = BooksRouteImport.update({
   id: '/books',
   path: '/books',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BenchmarkRoute = BenchmarkRouteImport.update({
+  id: '/benchmark',
+  path: '/benchmark',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -25,37 +61,128 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/benchmark': typeof BenchmarkRoute
   '/books': typeof BooksRoute
+  '/chain': typeof ChainRoute
+  '/events': typeof EventsRoute
+  '/lab': typeof LabRoute
+  '/openlibrary': typeof OpenlibraryRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/benchmark': typeof BenchmarkRoute
   '/books': typeof BooksRoute
+  '/chain': typeof ChainRoute
+  '/events': typeof EventsRoute
+  '/lab': typeof LabRoute
+  '/openlibrary': typeof OpenlibraryRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/benchmark': typeof BenchmarkRoute
   '/books': typeof BooksRoute
+  '/chain': typeof ChainRoute
+  '/events': typeof EventsRoute
+  '/lab': typeof LabRoute
+  '/openlibrary': typeof OpenlibraryRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/books'
+  fullPaths:
+    | '/'
+    | '/benchmark'
+    | '/books'
+    | '/chain'
+    | '/events'
+    | '/lab'
+    | '/openlibrary'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/books'
-  id: '__root__' | '/' | '/books'
+  to:
+    | '/'
+    | '/benchmark'
+    | '/books'
+    | '/chain'
+    | '/events'
+    | '/lab'
+    | '/openlibrary'
+    | '/settings'
+  id:
+    | '__root__'
+    | '/'
+    | '/benchmark'
+    | '/books'
+    | '/chain'
+    | '/events'
+    | '/lab'
+    | '/openlibrary'
+    | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BenchmarkRoute: typeof BenchmarkRoute
   BooksRoute: typeof BooksRoute
+  ChainRoute: typeof ChainRoute
+  EventsRoute: typeof EventsRoute
+  LabRoute: typeof LabRoute
+  OpenlibraryRoute: typeof OpenlibraryRoute
+  SettingsRoute: typeof SettingsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/openlibrary': {
+      id: '/openlibrary'
+      path: '/openlibrary'
+      fullPath: '/openlibrary'
+      preLoaderRoute: typeof OpenlibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab': {
+      id: '/lab'
+      path: '/lab'
+      fullPath: '/lab'
+      preLoaderRoute: typeof LabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events': {
+      id: '/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof EventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chain': {
+      id: '/chain'
+      path: '/chain'
+      fullPath: '/chain'
+      preLoaderRoute: typeof ChainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/books': {
       id: '/books'
       path: '/books'
       fullPath: '/books'
       preLoaderRoute: typeof BooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/benchmark': {
+      id: '/benchmark'
+      path: '/benchmark'
+      fullPath: '/benchmark'
+      preLoaderRoute: typeof BenchmarkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -70,7 +197,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BenchmarkRoute: BenchmarkRoute,
   BooksRoute: BooksRoute,
+  ChainRoute: ChainRoute,
+  EventsRoute: EventsRoute,
+  LabRoute: LabRoute,
+  OpenlibraryRoute: OpenlibraryRoute,
+  SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

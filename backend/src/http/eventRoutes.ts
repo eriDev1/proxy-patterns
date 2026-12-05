@@ -13,14 +13,15 @@ const eventsQuerySchema = {
   properties: {
     after: { type: 'integer', minimum: 0, default: 0 },
     source: { type: 'string', maxLength: 50 },
+    limit: { type: 'integer', minimum: 1, maximum: 500, default: 500 },
   },
 } as const;
 
 export function registerEventRoutes(app: FastifyInstance, { history, corsOrigin }: EventRouteDependencies) {
-  app.get<{ Querystring: { after: number; source?: string } }>(
+  app.get<{ Querystring: { after: number; source?: string; limit: number } }>(
     '/events',
     { schema: { querystring: eventsQuerySchema } },
-    async (request) => history.list(request.query.after, request.query.source)
+    async (request) => history.list(request.query.after, request.query.source, request.query.limit)
   );
 
   app.get('/events/stream', (request, reply) => {

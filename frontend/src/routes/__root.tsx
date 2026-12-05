@@ -1,6 +1,9 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-import { Nav } from '#/layout/Nav'
+import type { ReactNode } from 'react'
+import { EventStreamProvider } from '#/features/events/EventStreamProvider'
+import { AppShell } from '#/layout/AppShell'
 import { QueryProvider } from '#/layout/QueryProvider'
+import { themeInitScript } from '#/layout/useTheme'
 
 import appCss from '../styles.css?url'
 
@@ -24,20 +27,22 @@ export const Route = createRootRoute({
       },
       { rel: 'stylesheet', href: appCss },
     ],
+    scripts: [{ children: themeInitScript }],
   }),
   shellComponent: RootDocument,
 })
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-zinc-50 font-sans text-zinc-900 antialiased">
+      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <QueryProvider>
-          <Nav />
-          <main>{children}</main>
+          <EventStreamProvider>
+            <AppShell>{children}</AppShell>
+          </EventStreamProvider>
         </QueryProvider>
         <Scripts />
       </body>

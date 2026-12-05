@@ -1,9 +1,69 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
-@theme {
-  --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-line-secondary: var(--line-secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-hit: var(--hit);
+  --color-miss: var(--miss);
+  --color-coalesced: var(--coalesced);
+  --color-stale: var(--stale);
+  --color-danger: var(--danger);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #1c1c1e;
+  --paper: #f7f7f8;
+  --card: #ffffff;
+  --line: #f0f0f2;
+  --line-secondary: #e6e6e9;
+  --muted-foreground: #6b6b72;
+  --primary: #001d5c;
+  --primary-foreground: #ffffff;
+  --primary-subtle: rgb(0 29 92 / 0.06);
+  --hit: #059669;
+  --miss: #d97706;
+  --coalesced: #7c3aed;
+  --stale: #0284c7;
+  --danger: #dc2626;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --background: #121214;
+  --foreground: #ececef;
+  --paper: #1a1a1d;
+  --card: #161618;
+  --line: #26262a;
+  --line-secondary: #33333a;
+  --muted-foreground: #9a9aa3;
+  --primary: #8aa8ff;
+  --primary-foreground: #0b1020;
+  --primary-subtle: rgb(138 168 255 / 0.1);
+  --hit: #34d399;
+  --miss: #fbbf24;
+  --coalesced: #a78bfa;
+  --stale: #38bdf8;
+  --danger: #f87171;
+  color-scheme: dark;
 }
 
 html,
@@ -14,9 +74,14 @@ body,
 
 body {
   margin: 0;
-  font-feature-settings: 'cv11', 'ss01';
+  font-size: 14px;
+  font-feature-settings: "cv11", "ss01";
 }
 
-input[type='range'] {
-  accent-color: var(--color-indigo-600);
+input[type="range"] {
+  accent-color: var(--primary);
+}
+
+::selection {
+  background: var(--primary-subtle);
 }

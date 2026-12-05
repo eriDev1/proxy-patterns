@@ -25,10 +25,11 @@ export class EventHistoryCacheObserver implements ICacheObserver {
     }
   }
 
-  list(afterId = 0, source?: string): RecordedCacheEvent[] {
+  list(afterId = 0, source?: string, limit = this.capacity): RecordedCacheEvent[] {
     return this.events
       .filter((event) => event.id > afterId && (!source || event.source === source))
-      .reverse();
+      .reverse()
+      .slice(0, limit);
   }
 
   subscribe(listener: CacheEventListener): () => void {

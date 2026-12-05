@@ -1,5 +1,5 @@
 import type { BadgeTone } from '#/ui/Badge'
-import type { CacheEventType } from '#/features/cache/types'
+import type { CacheEventType } from '#/features/sources/types'
 
 interface EventAppearance {
   tone: BadgeTone
@@ -9,9 +9,13 @@ interface EventAppearance {
 export const eventAppearance: Record<CacheEventType, EventAppearance> = {
   HIT: { tone: 'green', label: 'Hit' },
   MISS: { tone: 'amber', label: 'Miss' },
+  STALE: { tone: 'sky', label: 'Stale' },
+  REFRESH: { tone: 'sky', label: 'Refresh' },
   COALESCED: { tone: 'violet', label: 'Coalesced' },
-  STORE: { tone: 'sky', label: 'Store' },
+  STORE: { tone: 'primary', label: 'Store' },
   EXPIRED: { tone: 'neutral', label: 'Expired' },
   EVICT: { tone: 'red', label: 'Evict' },
-  INVALIDATE: { tone: 'indigo', label: 'Invalidate' },
+  INVALIDATE: { tone: 'primary', label: 'Invalidate' },
+  THROTTLED: { tone: 'red', label: 'Throttled' },
+  ERROR: { tone: 'red', label: 'Error' },
 }

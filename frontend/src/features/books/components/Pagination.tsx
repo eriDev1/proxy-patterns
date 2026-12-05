@@ -19,7 +19,7 @@ export function Pagination({
   const to = Math.min(page * pageSize, total)
 
   return (
-    <div className="flex items-center justify-between border-t border-zinc-100 px-5 py-3 text-xs text-zinc-500">
+    <div className="flex items-center justify-between border-t border-line px-5 py-3 text-xs text-muted-foreground">
       <span className="tabular-nums">
         {from}–{to} of {total}
       </span>

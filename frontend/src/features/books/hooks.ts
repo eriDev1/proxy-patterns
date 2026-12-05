@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { cacheKeys } from '#/features/cache/api'
+import { sourceKeys } from '#/features/sources/api'
 import { timed } from '#/lib/timed'
 import { bookKeys, booksApi } from './api'
 import type { BookQuery, NewBook } from './types'
@@ -23,7 +23,7 @@ export function useBookMutations() {
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: bookKeys.all }),
-      queryClient.invalidateQueries({ queryKey: cacheKeys.all }),
+      queryClient.invalidateQueries({ queryKey: sourceKeys.all }),
     ])
 
   const add = useMutation({

@@ -1,19 +1,21 @@
-import { Badge } from '#/ui/Badge'
 import { formatMs, formatRelative } from '#/lib/format'
 import { useNow } from '#/lib/useNow'
-import type { CacheEvent } from '#/features/cache/types'
-import { eventAppearance } from '#/features/cache/eventAppearance'
+import { eventAppearance } from '#/features/events/eventAppearance'
+import type { CacheEvent } from '#/features/sources/types'
+import { Badge } from '#/ui/Badge'
 
-interface EventFeedProps {
+export function EventFeed({
+  events,
+  showSource = false,
+}: {
   events: CacheEvent[]
-}
-
-export function EventFeed({ events }: EventFeedProps) {
+  showSource?: boolean
+}) {
   const now = useNow(1000)
 
   if (events.length === 0) {
     return (
-      <p className="py-10 text-center text-xs text-zinc-400">
+      <p className="py-10 text-center text-sm text-muted-foreground">
         No cache activity yet
       </p>
     )
@@ -26,20 +28,22 @@ export function EventFeed({ events }: EventFeedProps) {
         return (
           <li
             key={event.id}
-            className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 border-t border-zinc-100 px-5 py-2 first:border-t-0"
+            className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 border-t border-line px-5 py-2 first:border-t-0"
           >
             <Badge tone={appearance.tone} className="justify-center">
               {appearance.label}
             </Badge>
             <span
-              className="truncate font-mono text-xs text-zinc-600"
+              className="truncate font-mono text-xs text-foreground"
               title={event.key}
             >
-              {event.key}
+              {showSource
+                ? event.key
+                : event.key.slice(event.source.length + 1) || '(no filters)'}
             </span>
-            <span className="text-right text-[11px] tabular-nums text-zinc-400">
+            <span className="text-right text-xs tabular-nums text-muted-foreground">
               {event.durationMs !== undefined && (
-                <span className="mr-2 text-zinc-500">
+                <span className="mr-2 text-foreground">
                   {formatMs(event.durationMs)}
                 </span>
               )}

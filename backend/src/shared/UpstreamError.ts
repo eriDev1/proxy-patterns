@@ -1,11 +1,9 @@
 export class UpstreamError extends Error {
-  readonly statusCode = 502;
-
   constructor(
-    readonly url: string,
-    readonly upstreamStatus: number
+    message: string,
+    readonly statusCode: 502 | 504
   ) {
-    super(`Upstream request failed with status ${upstreamStatus}`);
+    super(message);
     this.name = 'UpstreamError';
   }
 }

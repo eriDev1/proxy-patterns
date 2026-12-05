@@ -1,129 +1,227 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Gauge } from 'lucide-react'
-import { EntriesList } from '#/features/cache/components/EntriesList'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { ArrowUpRight } from 'lucide-react'
 import { EventFeed } from '#/features/cache/components/EventFeed'
-import { LatencyChart } from '#/features/cache/components/LatencyChart'
-import { ProxyFlow } from '#/features/cache/components/ProxyFlow'
-import { QueryPlayground } from '#/features/cache/components/QueryPlayground'
-import { SettingsPanel } from '#/features/cache/components/SettingsPanel'
-import { StatsGrid } from '#/features/cache/components/StatsGrid'
-import {
-  useCacheEntries,
-  useCacheEvents,
-  useCacheOverview,
-} from '#/features/cache/hooks'
-import { primaryOutcome, usePlayground } from '#/features/cache/usePlayground'
-import { Button } from '#/ui/Button'
+import { useEventStream } from '#/features/events/EventStreamProvider'
+import { useEventsPerSecond } from '#/features/events/useEventsPerSecond'
+import { useSources } from '#/features/sources/hooks'
+import type { SourceSummary } from '#/features/sources/types'
+import { formatMs, formatPercent } from '#/lib/format'
+import { Badge } from '#/ui/Badge'
 import { Card } from '#/ui/Card'
+import { ColumnChart } from '#/ui/charts'
 import { ErrorMessage } from '#/ui/ErrorMessage'
 import { PageHeader } from '#/ui/PageHeader'
+import { StatCard } from '#/ui/StatCard'
 
 export const Route = createFileRoute('/')({
-  component: CacheLabPage,
+  component: DashboardPage,
 })
 
-function CacheLabPage() {
-  const overview = useCacheOverview()
-  const events = useCacheEvents()
-  const entries = useCacheEntries()
-  const playground = usePlayground()
+function totals(sources: SourceSummary[]) {
+  const sum = (pick: (source: SourceSummary) => number) =>
+    sources.reduce((total, source) => total + pick(source), 0)
+  const requests = sum((source) => source.stats.requests)
+  const served = sum(
+    (source) =>
+      source.stats.counts.HIT +
+      source.stats.counts.STALE +
+      source.stats.counts.COALESCED,
+  )
+  return {
+    requests,
+    hitRatio: requests === 0 ? 0 : served / requests,
+    saved: sum((source) =>
+      Math.max(0, source.edge.calls - source.origin.calls),
+    ),
+    edgeAvg:
+      requests === 0
+        ? 0
+        : sum((source) => source.edge.avgMs * source.edge.count) /
+          Math.max(
+            1,
+            sum((source) => source.edge.count),
+          ),
+    originAvg:
+      sum((source) => source.origin.avgMs * source.origin.count) /
+      Math.max(
+        1,
+        sum((source) => source.origin.count),
+      ),
+    throttled: sum((source) => source.stats.counts.THROTTLED),
+  }
+}
 
-  const settings = overview.data?.settings
-  const latencyMs = settings?.latencyMs ?? 0
+function DashboardPage() {
+  const sources = useSources()
+  const { events } = useEventStream()
+  const perSecond = useEventsPerSecond(events)
+  const list = sources.data ?? []
+  const summary = totals(list)
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8">
+    <div className="mx-auto max-w-7xl">
       <PageHeader
-        icon={Gauge}
-        title="Cache Lab"
-        description="A CacheProxy in front of a deliberately slow DataFetcher. Same interface, very different speed."
+        title="Dashboard"
+        description="Every request in this app flows through a chain of proxies. These are their live numbers."
       />
 
       <div className="space-y-4">
-        <ErrorMessage message={overview.error?.message} />
+        <ErrorMessage message={sources.error?.message} />
 
-        <Card
-          title="Request path"
-          description="What happened to the most recent request"
-        >
-          <ProxyFlow
-            outcome={
-              playground.latest
-                ? primaryOutcome(playground.latest.outcomes)
-                : undefined
-            }
-            latencyMs={latencyMs}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <StatCard
+            label="Requests"
+            value={summary.requests.toLocaleString()}
+            hint="through every proxy chain"
+            dotClassName="bg-primary"
           />
-        </Card>
-
-        <StatsGrid
-          stats={overview.data?.stats}
-          entryCount={entries.data?.length ?? 0}
-        />
+          <StatCard
+            label="Hit ratio"
+            value={formatPercent(summary.hitRatio)}
+            hint="hits + stale + coalesced"
+            dotClassName="bg-hit"
+          />
+          <StatCard
+            label="Upstream calls saved"
+            value={summary.saved.toLocaleString()}
+            hint="edge calls − origin calls"
+            dotClassName="bg-coalesced"
+          />
+          <StatCard
+            label="Avg response"
+            value={formatMs(summary.edgeAvg)}
+            hint={`origin avg ${formatMs(summary.originAvg)}`}
+            dotClassName="bg-stale"
+          />
+          <StatCard
+            label="Throttled"
+            value={summary.throttled}
+            hint="rejected by RateLimitProxy"
+            dotClassName="bg-danger"
+          />
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2">
-            <Card
-              title="Playground"
-              description="Send GET /books through the proxy and time it in the browser"
-            >
-              <QueryPlayground
-                latest={playground.latest}
-                isRunning={playground.isRunning}
-                error={playground.error}
-                onRun={playground.run}
-              />
-            </Card>
-            <Card
-              title="Response times"
-              description="Every bar is one round trip as the browser measured it"
-              action={
-                playground.runs.length > 0 && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={playground.clearRuns}
-                  >
-                    Clear
-                  </Button>
-                )
-              }
-            >
-              <LatencyChart runs={playground.runs} latencyMs={latencyMs} />
-            </Card>
-          </div>
-
           <Card
-            title="Configuration"
-            description="Applied at runtime, with no restart"
+            className="lg:col-span-2"
+            title="Live traffic"
+            description="Requests per second over the last minute, from the event stream"
           >
-            {settings && (
-              <SettingsPanel
-                key={`${settings.ttlMs}-${settings.latencyMs}-${settings.maxEntries}`}
-                settings={settings}
-              />
-            )}
-          </Card>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card
-            title="Event log"
-            description="Emitted by the proxy to its observers"
-          >
-            <EventFeed events={events.data ?? []} />
-          </Card>
-          <Card
-            title="Cached entries"
-            description="Each key and how much of its TTL is left"
-          >
-            <EntriesList
-              entries={entries.data ?? []}
-              ttlMs={settings?.ttlMs ?? 1}
-              fetchedAt={entries.dataUpdatedAt}
+            <ColumnChart
+              data={perSecond.map((bucket) => ({
+                label: bucket.label,
+                segments: [
+                  { value: bucket.served, className: 'bg-hit' },
+                  { value: bucket.missed, className: 'bg-miss' },
+                ],
+              }))}
+              emptyLabel="Waiting for traffic. Try the Cache Lab or the Benchmark."
             />
+            <div className="mt-3 flex gap-4 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2 rounded-sm bg-hit" />
+                Served by the proxy
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2 rounded-sm bg-miss" />
+                Sent to the origin
+              </span>
+            </div>
+          </Card>
+          <Card
+            title="Recent events"
+            description="Latest decisions across all sources"
+            bodyClassName="px-5 pt-3 pb-2"
+          >
+            <EventFeed events={events.slice(0, 8)} showSource />
           </Card>
         </div>
+
+        <Card
+          title="Sources"
+          description="One proxy chain per data source"
+          bodyClassName="p-0 pt-4"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-paper">
+                <tr className="text-left">
+                  {[
+                    'Source',
+                    'Eviction',
+                    'TTL',
+                    'Entries',
+                    'Hit ratio',
+                    'Edge p50 / p95',
+                    'Origin p95',
+                    'Saved',
+                    'Tokens',
+                    '',
+                  ].map((heading) => (
+                    <th
+                      key={heading}
+                      className="h-10 px-4 text-[13px] font-medium text-muted-foreground"
+                    >
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((source) => (
+                  <tr
+                    key={source.name}
+                    className="border-t border-line hover:bg-paper"
+                  >
+                    <td className="px-4 py-2.5">
+                      <div className="font-medium text-foreground">
+                        {source.label}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {source.description}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <Badge tone="primary">
+                        {source.settings.evictionPolicy.toUpperCase()}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      {formatMs(source.settings.ttlMs)}
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      {source.entries} / {source.settings.maxEntries}
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      {formatPercent(source.stats.hitRatio)}
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      {formatMs(source.edge.p50Ms)} /{' '}
+                      {formatMs(source.edge.p95Ms)}
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      {formatMs(source.origin.p95Ms)}
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      {Math.max(0, source.edge.calls - source.origin.calls)}
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      {source.bucket.tokens} / {source.bucket.capacity}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <Link
+                        to="/settings"
+                        className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
+                      >
+                        Configure <ArrowUpRight className="size-3.5" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       </div>
     </div>
   )
