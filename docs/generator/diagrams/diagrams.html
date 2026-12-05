@@ -105,15 +105,16 @@ function architecture() {
 
   box(s, { x: 45, y: 90, w: 220, h: 100, title: 'Dashboard', subtitle: ['Cache Lab · Proxy Chain', 'Benchmark · Settings'] })
   box(s, { x: 45, y: 250, w: 220, h: 90, title: 'Burimet', subtitle: ['Katalogu · Open Library'] })
-  box(s, { x: 45, y: 400, w: 220, h: 90, title: 'Event stream', subtitle: ['EventSource (SSE)'] })
+  box(s, { x: 45, y: 680, w: 220, h: 90, title: 'Event stream', subtitle: ['EventSource (SSE)'] })
 
   box(s, { x: 350, y: 90, w: 230, h: 100, title: 'sourceRoutes', subtitle: ['benchmarkRoutes', 'cilësimet · statistikat'] })
   box(s, { x: 350, y: 250, w: 230, h: 90, title: 'bookRoutes', subtitle: ['openLibraryRoutes (klienti)'] })
-  box(s, { x: 350, y: 400, w: 230, h: 90, title: 'eventRoutes', subtitle: ['GET /events/stream'] })
-  box(s, { x: 350, y: 560, w: 230, h: 90, title: 'CatalogEditor', subtitle: ['add / remove → invalidate()'] })
+  box(s, { x: 350, y: 400, w: 230, h: 90, title: 'CatalogEditor', subtitle: ['add / remove → invalidate()'] })
+  box(s, { x: 350, y: 680, w: 230, h: 90, title: 'eventRoutes', subtitle: ['EventHistory.subscribe()'] })
 
   add(s, 'rect', { x: 640, y: 80, width: 330, height: 480, rx: 12, fill: 'none', stroke: ACCENT, 'stroke-width': 1.4, 'stroke-dasharray': '6 5' })
-  add(s, 'text', { x: 805, y: 548, 'text-anchor': 'middle', 'font-size': 13, fill: ACCENT, 'font-style': 'italic' }, 'një zinxhir për çdo burim (×2)')
+  add(s, 'text', { x: 1145, y: 470, 'text-anchor': 'middle', 'font-size': 13, fill: ACCENT, 'font-style': 'italic' }, '← një zinxhir i tillë')
+  add(s, 'text', { x: 1145, y: 490, 'text-anchor': 'middle', 'font-size': 13, fill: ACCENT, 'font-style': 'italic' }, 'për çdo burim (×2)')
   box(s, { x: 665, y: 100, w: 280, h: 70, title: 'MetricsProxy · edge', subtitle: 'smart reference' })
   box(s, { x: 665, y: 200, w: 280, h: 100, title: 'CacheProxy', subtitle: ['TTL · SWR · coalescing', 'LRU / LFU / FIFO'], fill: ACCENT_FILL, stroke: ACCENT, titleColor: ACCENT })
   box(s, { x: 665, y: 330, w: 280, h: 70, title: 'RateLimitProxy', subtitle: 'protection · token bucket' })
@@ -129,8 +130,8 @@ function architecture() {
 
   arrow(s, [[265, 140], [350, 140]], { label: 'HTTP', labelAt: [307, 130] })
   arrow(s, [[265, 295], [350, 295]], { label: 'HTTP', labelAt: [307, 285] })
-  arrow(s, [[350, 445], [265, 445]], { label: 'SSE', labelAt: [307, 435] })
-  arrow(s, [[580, 285], [620, 285], [620, 135], [665, 135]], { label: 'fetch()', labelAt: [620, 220] })
+  arrow(s, [[350, 725], [265, 725]], { label: 'SSE', labelAt: [307, 715] })
+  arrow(s, [[580, 270], [625, 270], [625, 135], [665, 135]], { label: 'fetch()', labelAt: [625, 200] })
   arrow(s, [[805, 170], [805, 200]], {})
   arrow(s, [[805, 300], [805, 330]], { color: MISS, marker: 'filledMiss', label: 'vetëm MISS', labelAt: [868, 320] })
   arrow(s, [[805, 400], [805, 430]], {})
@@ -139,13 +140,11 @@ function architecture() {
   arrow(s, [[720, 690], [720, 750]], {})
   arrow(s, [[890, 690], [890, 750]], {})
   arrow(s, [[945, 230], [1020, 230]], { label: 'notify', labelAt: [982, 220] })
-  arrow(s, [[945, 280], [990, 280], [990, 370], [1020, 370]], {})
-  arrow(s, [[1145, 300], [1145, 380]], { dashed: true, marker: 'open' })
-  arrow(s, [[1020, 270], [1000, 270], [1000, 590], [600, 590], [600, 470], [580, 470]], { dashed: true, marker: 'open', label: 'subscribe', labelAt: [1000, 520] })
-  arrow(s, [[580, 600], [620, 600], [620, 290], [665, 290]], { dashed: true, marker: 'open', label: 'invalidate()', labelAt: [620, 380] })
-  arrow(s, [[465, 650], [465, 785], [640, 785]], { label: 'create / delete', labelAt: [550, 775] })
-  arrow(s, [[465, 340], [465, 560]], {})
-  arrow(s, [[465, 190], [465, 210], [630, 210], [630, 250], [665, 250]], { dashed: true, marker: 'open' })
+  arrow(s, [[945, 280], [990, 280], [990, 380], [1020, 380]], { label: 'store', labelAt: [990, 335] })
+  arrow(s, [[465, 340], [465, 400]], {})
+  arrow(s, [[580, 445], [610, 445], [610, 290], [665, 290]], { dashed: true, marker: 'open', label: 'invalidate()', labelAt: [610, 380] })
+  arrow(s, [[465, 490], [465, 610], [600, 610], [600, 785], [640, 785]], { label: 'create / delete', labelAt: [530, 600] })
+  arrow(s, [[1145, 300], [1145, 315], [1290, 315], [1290, 800], [1000, 800], [1000, 840], [465, 840], [465, 770]], { dashed: true, marker: 'open', label: 'ngjarjet', labelAt: [1290, 600] })
 }
 
 function hierarchy() {
