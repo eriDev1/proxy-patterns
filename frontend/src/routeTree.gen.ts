@@ -15,6 +15,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedMyHistoryRouteImport } from './routes/_authenticated/my-history'
 import { Route as AuthenticatedMembersRouteImport } from './routes/_authenticated/members'
+import { Route as AuthenticatedCacheRouteImport } from './routes/_authenticated/cache'
 import { Route as AuthenticatedBorrowsRouteImport } from './routes/_authenticated/borrows'
 import { Route as AuthenticatedBorrowRouteImport } from './routes/_authenticated/borrow'
 import { Route as AuthenticatedBooksRouteImport } from './routes/_authenticated/books'
@@ -48,6 +49,11 @@ const AuthenticatedMembersRoute = AuthenticatedMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedCacheRoute = AuthenticatedCacheRouteImport.update({
+  id: '/cache',
+  path: '/cache',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedBorrowsRoute = AuthenticatedBorrowsRouteImport.update({
   id: '/borrows',
   path: '/borrows',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/books': typeof AuthenticatedBooksRoute
   '/borrow': typeof AuthenticatedBorrowRoute
   '/borrows': typeof AuthenticatedBorrowsRoute
+  '/cache': typeof AuthenticatedCacheRoute
   '/members': typeof AuthenticatedMembersRoute
   '/my-history': typeof AuthenticatedMyHistoryRoute
 }
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/books': typeof AuthenticatedBooksRoute
   '/borrow': typeof AuthenticatedBorrowRoute
   '/borrows': typeof AuthenticatedBorrowsRoute
+  '/cache': typeof AuthenticatedCacheRoute
   '/members': typeof AuthenticatedMembersRoute
   '/my-history': typeof AuthenticatedMyHistoryRoute
 }
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/_authenticated/books': typeof AuthenticatedBooksRoute
   '/_authenticated/borrow': typeof AuthenticatedBorrowRoute
   '/_authenticated/borrows': typeof AuthenticatedBorrowsRoute
+  '/_authenticated/cache': typeof AuthenticatedCacheRoute
   '/_authenticated/members': typeof AuthenticatedMembersRoute
   '/_authenticated/my-history': typeof AuthenticatedMyHistoryRoute
 }
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/books'
     | '/borrow'
     | '/borrows'
+    | '/cache'
     | '/members'
     | '/my-history'
   fileRoutesByTo: FileRoutesByTo
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/books'
     | '/borrow'
     | '/borrows'
+    | '/cache'
     | '/members'
     | '/my-history'
   id:
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/_authenticated/books'
     | '/_authenticated/borrow'
     | '/_authenticated/borrows'
+    | '/_authenticated/cache'
     | '/_authenticated/members'
     | '/_authenticated/my-history'
   fileRoutesById: FileRoutesById
@@ -181,6 +193,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMembersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/cache': {
+      id: '/_authenticated/cache'
+      path: '/cache'
+      fullPath: '/cache'
+      preLoaderRoute: typeof AuthenticatedCacheRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/borrows': {
       id: '/_authenticated/borrows'
       path: '/borrows'
@@ -209,6 +228,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedBooksRoute: typeof AuthenticatedBooksRoute
   AuthenticatedBorrowRoute: typeof AuthenticatedBorrowRoute
   AuthenticatedBorrowsRoute: typeof AuthenticatedBorrowsRoute
+  AuthenticatedCacheRoute: typeof AuthenticatedCacheRoute
   AuthenticatedMembersRoute: typeof AuthenticatedMembersRoute
   AuthenticatedMyHistoryRoute: typeof AuthenticatedMyHistoryRoute
 }
@@ -217,6 +237,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedBooksRoute: AuthenticatedBooksRoute,
   AuthenticatedBorrowRoute: AuthenticatedBorrowRoute,
   AuthenticatedBorrowsRoute: AuthenticatedBorrowsRoute,
+  AuthenticatedCacheRoute: AuthenticatedCacheRoute,
   AuthenticatedMembersRoute: AuthenticatedMembersRoute,
   AuthenticatedMyHistoryRoute: AuthenticatedMyHistoryRoute,
 }

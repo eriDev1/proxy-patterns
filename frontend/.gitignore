@@ -11,6 +11,5 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
-.env.example
 
 .env

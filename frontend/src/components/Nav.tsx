@@ -1,9 +1,32 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { LibraryBig, LogOut } from 'lucide-react'
+import { Gauge, LibraryBig, LogOut } from 'lucide-react'
 import { signOut } from '#/lib/auth'
 import { useSessionQuery } from '#/lib/sessionQuery'
 import { queryKeys } from '#/lib/queryKeys'
+import { Badge } from './ui/Badge'
+
+type NavPath =
+  | '/books'
+  | '/members'
+  | '/borrows'
+  | '/borrow'
+  | '/my-history'
+  | '/cache'
+
+interface NavItem {
+  to: NavPath
+  label: string
+  roles: ReadonlyArray<'staff' | 'member'>
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { to: '/books', label: 'Books', roles: ['staff', 'member'] },
+  { to: '/members', label: 'Members', roles: ['staff'] },
+  { to: '/borrows', label: 'Borrows', roles: ['staff'] },
+  { to: '/borrow', label: 'Borrow', roles: ['member'] },
+  { to: '/my-history', label: 'My history', roles: ['member'] },
+]
 
 export function Nav() {
   const navigate = useNavigate()
@@ -19,39 +42,47 @@ export function Nav() {
   if (!session || !role) return null
 
   return (
-    <nav className="bg-white border-b border-gray-200 px-4 py-3">
-      <div className="max-w-6xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2 text-indigo-600 font-bold text-lg">
-            <LibraryBig size={22} />
-            eLibrary
-          </div>
+    <nav className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/80 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
+        <div className="flex items-center gap-8">
+          <Link to="/books" className="flex items-center gap-2 text-zinc-900">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-900 text-white">
+              <LibraryBig size={15} />
+            </span>
+            <span className="font-semibold tracking-tight">eLibrary</span>
+          </Link>
           <div className="flex items-center gap-1">
-            <NavLink to="/books" label="Books" />
-            {role === 'staff' && <NavLink to="/members" label="Members" />}
-            {role === 'staff' && <NavLink to="/borrows" label="Borrows" />}
-            {role === 'member' && <NavLink to="/borrow" label="Borrow" />}
-            {role === 'member' && <NavLink to="/my-history" label="My history" />}
+            {NAV_ITEMS.filter((item) => item.roles.includes(role)).map(
+              (item) => (
+                <NavLink key={item.to} to={item.to}>
+                  {item.label}
+                </NavLink>
+              ),
+            )}
+            <NavLink to="/cache">
+              <Gauge size={14} />
+              Cache Lab
+            </NavLink>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500 hidden sm:block">{session.user.email}</span>
-          <span
-            className={`text-xs font-medium px-2.5 py-1 rounded-full capitalize ${
-              role === 'staff'
-                ? 'bg-purple-100 text-purple-700'
-                : 'bg-indigo-100 text-indigo-700'
-            }`}
+          <span className="hidden text-xs text-zinc-500 sm:block">
+            {session.user.email}
+          </span>
+          <Badge
+            tone={role === 'staff' ? 'violet' : 'indigo'}
+            className="capitalize"
           >
             {role}
-          </span>
+          </Badge>
           <button
+            type="button"
             onClick={handleSignOut}
-            className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 px-2 py-1 rounded-lg hover:bg-gray-100"
+            aria-label="Sign out"
+            className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
           >
             <LogOut size={15} />
-            Sign out
           </button>
         </div>
       </div>
@@ -59,20 +90,15 @@ export function Nav() {
   )
 }
 
-function NavLink({
-  to,
-  label,
-}: {
-  to: '/books' | '/members' | '/borrows' | '/borrow' | '/my-history'
-  label: string
-}) {
+function NavLink({ to, children }: { to: NavPath; children: React.ReactNode }) {
   return (
     <Link
       to={to}
-      activeProps={{ className: 'text-indigo-600 font-medium' }}
-      className="text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 rounded-lg hover:bg-gray-100"
+      activeProps={{ className: 'bg-zinc-100 text-zinc-900' }}
+      inactiveProps={{ className: 'text-zinc-500 hover:text-zinc-900' }}
+      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors"
     >
-      {label}
+      {children}
     </Link>
   )
 }

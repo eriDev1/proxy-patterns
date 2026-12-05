@@ -1,4 +1,5 @@
 import { Modal } from './Modal'
+import { Button } from './ui/Button'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -21,21 +22,14 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Modal open={open} onClose={onCancel} title={title}>
-      <p className="text-sm text-gray-600 mb-5">{message}</p>
+      <p className="mb-6 text-sm text-zinc-600">{message}</p>
       <div className="flex justify-end gap-2">
-        <button
-          onClick={onCancel}
-          className="text-sm text-gray-600 hover:text-gray-900 px-4 py-2 rounded-lg hover:bg-gray-100"
-        >
+        <Button variant="ghost" onClick={onCancel}>
           Cancel
-        </button>
-        <button
-          onClick={onConfirm}
-          disabled={loading}
-          className="bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white text-sm font-medium px-4 py-2 rounded-lg"
-        >
+        </Button>
+        <Button variant="danger" disabled={loading} onClick={onConfirm}>
           {loading ? 'Working…' : confirmLabel}
-        </button>
+        </Button>
       </div>
     </Modal>
   )

@@ -10,6 +10,9 @@ import type { BorrowReportItem } from '#/lib/types'
 import type { PaginatedResponse } from '#/types/api'
 import { DataTable } from '#/components/DataTable'
 
+import { PageHeader } from '#/components/ui/PageHeader'
+import { ErrorMessage } from '#/components/ui/ErrorMessage'
+
 export const Route = createFileRoute('/_authenticated/borrows')({
   beforeLoad: async () => {
     if (typeof window === 'undefined') return
@@ -32,7 +35,9 @@ function BorrowsReportPage() {
       const p = new URLSearchParams()
       p.set('page', String(pagination.pageIndex + 1))
       p.set('page_size', String(pagination.pageSize))
-      return api.get<PaginatedResponse<BorrowReportItem>>(`/borrows?${p.toString()}`)
+      return api.get<PaginatedResponse<BorrowReportItem>>(
+        `/borrows?${p.toString()}`,
+      )
     },
   })
 
@@ -47,8 +52,12 @@ function BorrowsReportPage() {
         header: 'Member',
         cell: ({ row }) => (
           <>
-            <div className="font-medium text-gray-900">{row.original.member_name}</div>
-            <div className="text-xs text-gray-500">{row.original.member_email}</div>
+            <div className="font-medium text-zinc-900">
+              {row.original.member_name}
+            </div>
+            <div className="text-xs text-zinc-500">
+              {row.original.member_email}
+            </div>
           </>
         ),
       },
@@ -57,8 +66,12 @@ function BorrowsReportPage() {
         header: 'Book',
         cell: ({ row }) => (
           <>
-            <div className="font-medium text-gray-900">{row.original.book_title}</div>
-            <div className="text-xs text-gray-500">{row.original.book_author}</div>
+            <div className="font-medium text-zinc-900">
+              {row.original.book_title}
+            </div>
+            <div className="text-xs text-zinc-500">
+              {row.original.book_author}
+            </div>
           </>
         ),
       },
@@ -66,7 +79,7 @@ function BorrowsReportPage() {
         accessorKey: 'borrow_date',
         header: 'Borrowed',
         cell: ({ getValue }) => (
-          <span className="text-gray-600">
+          <span className="text-zinc-600">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -75,7 +88,7 @@ function BorrowsReportPage() {
         accessorKey: 'due_date',
         header: 'Due',
         cell: ({ getValue }) => (
-          <span className="text-gray-600">
+          <span className="text-zinc-600">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -86,22 +99,16 @@ function BorrowsReportPage() {
         cell: ({ row }) => <BorrowStatus row={row.original} />,
       },
     ],
-    []
+    [],
   )
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <div className="flex items-center gap-2 mb-6">
-        <ClipboardList className="text-indigo-600" size={22} />
-        <h1 className="text-2xl font-bold text-gray-900">Borrow report</h1>
-        <span className="text-sm text-gray-400 ml-1">({total})</span>
-      </div>
+    <div className="mx-auto max-w-6xl px-6 py-8">
+      <PageHeader icon={ClipboardList} title="Borrow report" count={total} />
 
-      {reportQuery.error && (
-        <div className="mb-4 text-sm text-red-600 bg-red-50 rounded-lg px-4 py-3">
-          {reportQuery.error.message}
-        </div>
-      )}
+      <div className="mb-4 empty:hidden">
+        <ErrorMessage message={reportQuery.error?.message} />
+      </div>
 
       <DataTable<BorrowReportItem>
         data={items}

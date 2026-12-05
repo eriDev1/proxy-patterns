@@ -1,0 +1,49 @@
+---
+name: proxy-review
+version: 1.0.0
+description: "Use when you review a diff in this repo before committing. Checks the Caching Proxy invariants (transparency, interface parity, DI through app.ts, no comments, tests) and reports findings in a fixed format. (proxy-patterns)"
+allowed-tools:
+  - Bash
+  - Read
+  - Grep
+  - Glob
+triggers:
+  - review my changes
+  - check the proxy
+  - pre-commit review
+---
+
+# /proxy-review — invariant review for the Caching Proxy
+
+## Step 0: Collect the diff
+
+Run `git diff HEAD --stat` and `git diff HEAD`. If both are empty, print `Nothing to review: no local changes.` and stop.
+
+## Step 1: Check the invariants
+
+Check each invariant against the diff. Verify every `path:line` on disk before reporting it.
+
+1. **Transparency.** `CacheProxy` implements `IDataFetcher<TQuery, TResult>` and returns exactly what the real fetcher returns, with no wrapper objects and no extra fields. Errors propagate unchanged and are never cached.
+2. **Interface parity.** Every RealSubject and Proxy implements the same interface. Use cases depend on `IDataFetcher` or `ICacheInvalidator`, never on `CacheProxy` or `InMemoryCacheStore` directly.
+3. **Composition root.** `new` for infrastructure happens only in `backend/src/app.ts` or `backend/src/cache/createCacheProxy.ts`. No service locators and no singletons except the Supabase client.
+4. **Observer purity.** `CacheProxy` emits events only through `ICacheObserver`. Logging, stats, and history stay in observers, and no `console.log` appears in the proxy.
+5. **Invalidation.** Every new write path for a cached source goes through an `Invalidating*Repository`.
+6. **Time.** Cache code reads time only via `IClock`, never `Date.now()` directly, so the tests stay deterministic.
+7. **No comments.** The repo forbids code comments. Flag any `//` or `/* */` in `.ts` or `.tsx` (except `routeTree.gen.ts` and URLs).
+8. **Tests.** A behaviour change in `backend/src/cache/**` needs a matching test in `backend/test/`. Run `cd backend && npm test` and report the result.
+9. **Frontend.** New UI uses the primitives in `frontend/src/components/ui/` and the zinc palette. Run `cd frontend && npx tsc --noEmit && npx eslint src`.
+
+## Step 2: Report
+
+```
+Proxy Review: N issues (X blocking, Y advisory)
+[BLOCKING|ADVISORY] <invariant #> path:line: <one-line problem> → <one-line fix>
+Tests: backend <pass/fail>, frontend typecheck <pass/fail>, lint <pass/fail>
+```
+
+If nothing was found, print `Proxy Review: clean.` followed by the test line.
+
+## Rules
+
+- `NO FINDINGS` beats a false blocker.
+- Never commit, push, or edit files from this skill. Report only.

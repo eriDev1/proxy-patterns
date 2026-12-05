@@ -1,12 +1,14 @@
 {
-  "name": "elibrary",
+  "name": "caching-proxy-backend",
   "version": "1.0.0",
-  "description": "Library Management System",
+  "description": "E-Library API with a Caching Proxy in front of a slow data fetcher",
   "main": "dist/app.js",
   "scripts": {
     "build": "tsc",
     "start": "node dist/app.js",
-    "dev": "ts-node src/app.ts"
+    "dev": "ts-node src/app.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fastify/cors": "^11.2.0",
@@ -17,6 +19,7 @@
   "devDependencies": {
     "@types/node": "^22.19.19",
     "ts-node": "^10.9.2",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "vitest": "^3.2.7"
   }
 }

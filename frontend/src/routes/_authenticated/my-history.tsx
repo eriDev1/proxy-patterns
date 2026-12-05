@@ -11,6 +11,9 @@ import type { MemberBorrowHistoryEntry } from '#/lib/types'
 import type { PaginatedResponse } from '#/types/api'
 import { DataTable } from '#/components/DataTable'
 
+import { PageHeader } from '#/components/ui/PageHeader'
+import { ErrorMessage } from '#/components/ui/ErrorMessage'
+
 export const Route = createFileRoute('/_authenticated/my-history')({
   beforeLoad: async () => {
     if (typeof window === 'undefined') return
@@ -31,14 +34,18 @@ function MyHistoryPage() {
 
   const historyQuery = useQuery({
     queryKey: memberId
-      ? queryKeys.myBorrowHistory(memberId, pagination.pageIndex, pagination.pageSize)
+      ? queryKeys.myBorrowHistory(
+          memberId,
+          pagination.pageIndex,
+          pagination.pageSize,
+        )
       : ['myBorrowHistory', 'idle'],
     queryFn: () => {
       const p = new URLSearchParams()
       p.set('page', String(pagination.pageIndex + 1))
       p.set('page_size', String(pagination.pageSize))
       return api.get<PaginatedResponse<MemberBorrowHistoryEntry>>(
-        `/borrow/history?${p.toString()}`
+        `/borrow/history?${p.toString()}`,
       )
     },
     enabled: memberId !== null,
@@ -55,8 +62,12 @@ function MyHistoryPage() {
         header: 'Book',
         cell: ({ row }) => (
           <>
-            <div className="font-medium text-gray-900">{row.original.book_title}</div>
-            <div className="text-xs text-gray-500">{row.original.book_author}</div>
+            <div className="font-medium text-zinc-900">
+              {row.original.book_title}
+            </div>
+            <div className="text-xs text-zinc-500">
+              {row.original.book_author}
+            </div>
           </>
         ),
       },
@@ -64,14 +75,16 @@ function MyHistoryPage() {
         accessorKey: 'book_isbn',
         header: 'ISBN',
         cell: ({ getValue }) => (
-          <span className="text-gray-500 font-mono text-xs">{getValue<string>()}</span>
+          <span className="text-zinc-500 font-mono text-xs">
+            {getValue<string>()}
+          </span>
         ),
       },
       {
         accessorKey: 'borrow_date',
         header: 'Borrowed',
         cell: ({ getValue }) => (
-          <span className="text-gray-600 whitespace-nowrap">
+          <span className="text-zinc-600 whitespace-nowrap">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -80,7 +93,7 @@ function MyHistoryPage() {
         accessorKey: 'due_date',
         header: 'Due',
         cell: ({ getValue }) => (
-          <span className="text-gray-600 whitespace-nowrap">
+          <span className="text-zinc-600 whitespace-nowrap">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -91,7 +104,7 @@ function MyHistoryPage() {
         cell: ({ getValue }) => {
           const v = getValue<string | null>()
           return (
-            <span className="text-gray-600 whitespace-nowrap">
+            <span className="text-zinc-600 whitespace-nowrap">
               {v ? new Date(v).toLocaleDateString() : '—'}
             </span>
           )
@@ -112,30 +125,24 @@ function MyHistoryPage() {
           ),
       },
     ],
-    []
+    [],
   )
 
   if (!memberId) {
     return (
-      <div className="flex items-center justify-center py-24 text-gray-400 text-sm">
+      <div className="flex items-center justify-center py-24 text-zinc-400 text-sm">
         Loading…
       </div>
     )
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="flex items-center gap-2 mb-6">
-        <History className="text-indigo-600" size={22} />
-        <h1 className="text-2xl font-bold text-gray-900">My borrow history</h1>
-        <span className="text-sm text-gray-400 ml-1">({total})</span>
-      </div>
+    <div className="mx-auto max-w-6xl px-6 py-8">
+      <PageHeader icon={History} title="My borrow history" count={total} />
 
-      {historyQuery.error && (
-        <div className="mb-4 text-sm text-red-600 bg-red-50 rounded-lg px-4 py-3">
-          {historyQuery.error.message}
-        </div>
-      )}
+      <div className="mb-4 empty:hidden">
+        <ErrorMessage message={historyQuery.error?.message} />
+      </div>
 
       <DataTable<MemberBorrowHistoryEntry>
         data={rows}

@@ -4,9 +4,11 @@ import {
   getCoreRowModel,
   getPaginationRowModel,
   useReactTable,
-  type ColumnDef,
-  type OnChangeFn,
-  type PaginationState,
+} from '@tanstack/react-table'
+import type {
+  ColumnDef,
+  OnChangeFn,
+  PaginationState,
 } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -54,18 +56,22 @@ export function DataTable<TData>({
   onPaginationChange: onPaginationChangeProp,
 }: DataTableProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [internalPagination, setInternalPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: initialPageSize,
-  })
+  const [internalPagination, setInternalPagination] = useState<PaginationState>(
+    {
+      pageIndex: 0,
+      pageSize: initialPageSize,
+    },
+  )
 
   const isServer =
     typeof rowCountProp === 'number' &&
     paginationProp !== undefined &&
     onPaginationChangeProp !== undefined
 
-  const pagination = isServer ? paginationProp! : internalPagination
-  const setPagination = isServer ? onPaginationChangeProp! : setInternalPagination
+  const pagination = isServer ? paginationProp : internalPagination
+  const setPagination = isServer
+    ? onPaginationChangeProp
+    : setInternalPagination
 
   useEffect(() => {
     setPagination((p) => ({ ...p, pageIndex: 0 }))
@@ -75,7 +81,7 @@ export function DataTable<TData>({
     scrollRef.current?.scrollTo({ top: 0 })
   }, [pagination.pageIndex])
 
-  const effectiveRowCount = isServer ? rowCountProp! : data.length
+  const effectiveRowCount = isServer ? rowCountProp : data.length
 
   const table = useReactTable({
     data,
@@ -87,7 +93,7 @@ export function DataTable<TData>({
       ? {
           manualPagination: true,
           rowCount: rowCountProp,
-          pageCount: Math.max(1, Math.ceil(rowCountProp! / pagination.pageSize)),
+          pageCount: Math.max(1, Math.ceil(rowCountProp / pagination.pageSize)),
         }
       : { getPaginationRowModel: getPaginationRowModel() }),
     getRowId: (row) => getRowId(row),
@@ -99,7 +105,7 @@ export function DataTable<TData>({
 
   const sizeOptions = useMemo(
     () => [...new Set([...pageSizeOptions, pageSize])].sort((a, b) => a - b),
-    [pageSizeOptions, pageSize]
+    [pageSizeOptions, pageSize],
   )
 
   const shouldVirtualize =
@@ -116,12 +122,13 @@ export function DataTable<TData>({
   const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0
   const paddingBottom =
     virtualItems.length > 0
-      ? rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end
+      ? rowVirtualizer.getTotalSize() -
+        virtualItems[virtualItems.length - 1].end
       : 0
 
   const thPad = density === 'compact' ? 'px-3 py-2' : 'px-4 py-3'
   const tdPad = density === 'compact' ? 'px-3 py-2' : 'px-4 py-3'
-  const thClass = `${thPad} text-left font-medium text-gray-500 text-xs uppercase tracking-wide`
+  const thClass = `${thPad} text-left font-medium text-zinc-500 text-xs uppercase tracking-wide`
   const tdClass = `${tdPad} align-middle`
 
   const fromIdx = effectiveRowCount === 0 ? 0 : pageIndex * pageSize + 1
@@ -133,8 +140,8 @@ export function DataTable<TData>({
     <div
       className={
         embedded
-          ? 'border border-gray-200 rounded-lg overflow-hidden flex flex-col'
-          : 'bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col'
+          ? 'border border-zinc-200 rounded-lg overflow-hidden flex flex-col'
+          : 'bg-white rounded-2xl border border-zinc-200/80 shadow-xs overflow-hidden flex flex-col'
       }
     >
       <div
@@ -143,29 +150,38 @@ export function DataTable<TData>({
         style={{ maxHeight: maxBodyHeight }}
       >
         <table className="w-full text-sm border-collapse">
-          <thead className="sticky top-0 z-[1] bg-gray-50 shadow-[0_1px_0_0_rgb(229_231_235)]">
+          <thead className="sticky top-0 z-[1] bg-zinc-50 shadow-[0_1px_0_0_rgb(229_231_235)]">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
                   <th key={header.id} className={thClass}>
                     {header.isPlaceholder
                       ? null
-                      : flexRender(header.column.columnDef.header, header.getContext())}
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
                   </th>
                 ))}
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-gray-100 text-gray-900">
+          <tbody className="divide-y divide-zinc-100 text-zinc-900">
             {isPending ? (
               <tr>
-                <td colSpan={colCount} className={`${tdPad} py-10 text-center text-gray-400`}>
+                <td
+                  colSpan={colCount}
+                  className={`${tdPad} py-10 text-center text-zinc-400`}
+                >
                   Loading…
                 </td>
               </tr>
             ) : effectiveRowCount === 0 ? (
               <tr>
-                <td colSpan={colCount} className={`${tdPad} py-10 text-center text-gray-400`}>
+                <td
+                  colSpan={colCount}
+                  className={`${tdPad} py-10 text-center text-zinc-400`}
+                >
                   {emptyMessage}
                 </td>
               </tr>
@@ -187,14 +203,19 @@ export function DataTable<TData>({
                       return (
                         <tr
                           key={row.id}
-                          className={`border-gray-100 ${
-                            onRowClick ? 'cursor-pointer hover:bg-gray-50' : 'hover:bg-gray-50'
+                          className={`border-zinc-100 ${
+                            onRowClick
+                              ? 'cursor-pointer hover:bg-zinc-50'
+                              : 'hover:bg-zinc-50'
                           }`}
                           onClick={() => onRowClick?.(row.original)}
                         >
                           {row.getVisibleCells().map((cell) => (
                             <td key={cell.id} className={tdClass}>
-                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext(),
+                              )}
                             </td>
                           ))}
                         </tr>
@@ -214,14 +235,19 @@ export function DataTable<TData>({
                   rows.map((row) => (
                     <tr
                       key={row.id}
-                      className={`border-gray-100 ${
-                        onRowClick ? 'cursor-pointer hover:bg-gray-50' : 'hover:bg-gray-50'
+                      className={`border-zinc-100 ${
+                        onRowClick
+                          ? 'cursor-pointer hover:bg-zinc-50'
+                          : 'hover:bg-zinc-50'
                       }`}
                       onClick={() => onRowClick?.(row.original)}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <td key={cell.id} className={tdClass}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
                         </td>
                       ))}
                     </tr>
@@ -235,7 +261,7 @@ export function DataTable<TData>({
 
       {showFooter && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 bg-gray-50/90 text-xs text-gray-600 shrink-0 ${
+          className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-zinc-200 bg-zinc-50/90 text-xs text-zinc-600 shrink-0 ${
             isPending ? 'opacity-50 pointer-events-none' : ''
           }`}
         >
@@ -244,9 +270,9 @@ export function DataTable<TData>({
           </span>
           <div className="flex items-center gap-2">
             <label className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-gray-500">Rows</span>
+              <span className="text-zinc-500">Rows</span>
               <select
-                className="rounded-md border border-gray-200 bg-white px-2 py-1 text-gray-800"
+                className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-zinc-800"
                 value={pageSize}
                 onChange={(e) => {
                   const next = Number(e.target.value)
@@ -264,7 +290,7 @@ export function DataTable<TData>({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white p-1.5 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none"
+                className="inline-flex items-center justify-center rounded-md border border-zinc-200 bg-white p-1.5 text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 disabled:pointer-events-none"
                 disabled={!table.getCanPreviousPage()}
                 onClick={() => table.previousPage()}
                 aria-label="Previous page"
@@ -276,7 +302,7 @@ export function DataTable<TData>({
               </span>
               <button
                 type="button"
-                className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white p-1.5 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none"
+                className="inline-flex items-center justify-center rounded-md border border-zinc-200 bg-white p-1.5 text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 disabled:pointer-events-none"
                 disabled={!table.getCanNextPage()}
                 onClick={() => table.nextPage()}
                 aria-label="Next page"

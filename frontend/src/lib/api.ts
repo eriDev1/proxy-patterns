@@ -4,7 +4,7 @@ function getApiUrl(): string {
   const base = (import.meta.env.VITE_API_URL as string | undefined)?.trim()
   if (!base) {
     throw new Error(
-      'Missing VITE_API_URL in frontend/.env (e.g. http://localhost:4000). See frontend/.env.example.'
+      'Missing VITE_API_URL in frontend/.env (e.g. http://localhost:4000). See frontend/.env.example.',
     )
   }
   return base.replace(/\/$/, '')
@@ -30,7 +30,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   })
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: response.statusText }))
+    const body = await response
+      .json()
+      .catch(() => ({ error: response.statusText }))
     throw new Error(body.error ?? `Request failed: ${response.status}`)
   }
 

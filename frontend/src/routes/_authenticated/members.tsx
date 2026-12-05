@@ -11,7 +11,14 @@ import type { PaginatedResponse } from '#/types/api'
 import { DataTable } from '#/components/DataTable'
 import { Modal } from '#/components/Modal'
 import { ConfirmDialog } from '#/components/ConfirmDialog'
-import { MemberForm, type MemberFormValues } from '#/components/MemberForm'
+import { MemberForm } from '#/components/MemberForm'
+import type { MemberFormValues } from '#/components/MemberForm'
+
+import { PageHeader } from '#/components/ui/PageHeader'
+import { ErrorMessage } from '#/components/ui/ErrorMessage'
+import { Button } from '#/components/ui/Button'
+import { inputClass } from '#/components/ui/Field'
+import { Badge } from '#/components/ui/Badge'
 
 export const Route = createFileRoute('/_authenticated/members')({
   beforeLoad: async () => {
@@ -48,7 +55,11 @@ function MembersPage() {
   }, [historyMember?.id])
 
   const membersQuery = useQuery({
-    queryKey: queryKeys.members(search, pagination.pageIndex, pagination.pageSize),
+    queryKey: queryKeys.members(
+      search,
+      pagination.pageIndex,
+      pagination.pageSize,
+    ),
     queryFn: () => {
       const p = new URLSearchParams()
       p.set('page', String(pagination.pageIndex + 1))
@@ -63,7 +74,7 @@ function MembersPage() {
       ? queryKeys.memberBorrows(
           historyMember.id,
           historyPagination.pageIndex,
-          historyPagination.pageSize
+          historyPagination.pageSize,
         )
       : ['memberBorrows', 'idle'],
     queryFn: () => {
@@ -71,7 +82,7 @@ function MembersPage() {
       p.set('page', String(historyPagination.pageIndex + 1))
       p.set('page_size', String(historyPagination.pageSize))
       return api.get<PaginatedResponse<MemberBorrowHistoryEntry>>(
-        `/members/${historyMember!.id}/borrows?${p.toString()}`
+        `/members/${historyMember!.id}/borrows?${p.toString()}`,
       )
     },
     enabled: historyMember !== null,
@@ -82,7 +93,8 @@ function MembersPage() {
   }
 
   const createMutation = useMutation({
-    mutationFn: (values: MemberFormValues) => api.post<Member>('/members', values),
+    mutationFn: (values: MemberFormValues) =>
+      api.post<Member>('/members', values),
     onSuccess: () => {
       invalidateMembers()
       setCreateOpen(false)
@@ -124,28 +136,32 @@ function MembersPage() {
         accessorKey: 'name',
         header: 'Name',
         cell: ({ getValue }) => (
-          <span className="font-medium text-gray-900">{getValue<string>()}</span>
+          <span className="font-medium text-zinc-900">
+            {getValue<string>()}
+          </span>
         ),
       },
       {
         accessorKey: 'email',
         header: 'Email',
-        cell: ({ getValue }) => <span className="text-gray-600">{getValue<string>()}</span>,
+        cell: ({ getValue }) => (
+          <span className="text-zinc-600">{getValue<string>()}</span>
+        ),
       },
       {
         accessorKey: 'member_type',
         header: 'Type',
         cell: ({ getValue }) => (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 capitalize">
+          <Badge tone="indigo" className="capitalize">
             {getValue<string>()}
-          </span>
+          </Badge>
         ),
       },
       {
         accessorKey: 'created_at',
         header: 'Joined',
         cell: ({ getValue }) => (
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-zinc-500">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -154,11 +170,14 @@ function MembersPage() {
         id: 'actions',
         header: () => null,
         cell: ({ row }) => (
-          <div className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="text-right whitespace-nowrap"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={() => setEditing(row.original)}
-              className="text-gray-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50 mr-1"
+              className="text-zinc-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50 mr-1"
               title="Edit"
             >
               <Pencil size={14} />
@@ -166,7 +185,7 @@ function MembersPage() {
             <button
               type="button"
               onClick={() => setDeleting(row.original)}
-              className="text-gray-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50"
+              className="text-zinc-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50"
               title="Delete"
             >
               <Trash2 size={14} />
@@ -175,7 +194,7 @@ function MembersPage() {
         ),
       },
     ],
-    []
+    [],
   )
 
   const historyColumns = useMemo<ColumnDef<MemberBorrowHistoryEntry>[]>(
@@ -185,8 +204,12 @@ function MembersPage() {
         header: 'Book',
         cell: ({ row }) => (
           <>
-            <div className="font-medium text-gray-900">{row.original.book_title}</div>
-            <div className="text-xs text-gray-500">{row.original.book_author}</div>
+            <div className="font-medium text-zinc-900">
+              {row.original.book_title}
+            </div>
+            <div className="text-xs text-zinc-500">
+              {row.original.book_author}
+            </div>
           </>
         ),
       },
@@ -194,14 +217,16 @@ function MembersPage() {
         accessorKey: 'book_isbn',
         header: 'ISBN',
         cell: ({ getValue }) => (
-          <span className="text-gray-500 font-mono text-xs">{getValue<string>()}</span>
+          <span className="text-zinc-500 font-mono text-xs">
+            {getValue<string>()}
+          </span>
         ),
       },
       {
         accessorKey: 'borrow_date',
         header: 'Borrowed',
         cell: ({ getValue }) => (
-          <span className="text-gray-600 whitespace-nowrap">
+          <span className="text-zinc-600 whitespace-nowrap">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -210,7 +235,7 @@ function MembersPage() {
         accessorKey: 'due_date',
         header: 'Due',
         cell: ({ getValue }) => (
-          <span className="text-gray-600 whitespace-nowrap">
+          <span className="text-zinc-600 whitespace-nowrap">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -221,7 +246,7 @@ function MembersPage() {
         cell: ({ getValue }) => {
           const v = getValue<string | null>()
           return (
-            <span className="text-gray-600 whitespace-nowrap">
+            <span className="text-zinc-600 whitespace-nowrap">
               {v ? new Date(v).toLocaleDateString() : '—'}
             </span>
           )
@@ -242,45 +267,40 @@ function MembersPage() {
           ),
       },
     ],
-    []
+    [],
   )
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Users className="text-indigo-600" size={22} />
-          <h1 className="text-2xl font-bold text-gray-900">Members</h1>
-          <span className="text-sm text-gray-400 ml-1">({memberTotal})</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
-        >
-          <Plus size={16} />
-          Add member
-        </button>
-      </div>
+    <div className="mx-auto max-w-6xl px-6 py-8">
+      <PageHeader
+        icon={Users}
+        title="Members"
+        count={memberTotal}
+        description="The member directory is also cached behind its own CacheProxy"
+        actions={
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus size={15} />
+            Add member
+          </Button>
+        }
+      />
 
       <div className="relative mb-4">
         <Search
-          size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+          size={15}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
         />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by name or email…"
-          className="w-full bg-white border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={`${inputClass} pl-9`}
         />
       </div>
 
-      {membersQuery.error && (
-        <div className="mb-4 text-sm text-red-600 bg-red-50 rounded-lg px-4 py-3">
-          {membersQuery.error.message}
-        </div>
-      )}
+      <div className="mb-4 empty:hidden">
+        <ErrorMessage message={membersQuery.error?.message} />
+      </div>
 
       <DataTable<Member>
         data={memberRows}
@@ -295,7 +315,11 @@ function MembersPage() {
         onPaginationChange={setPagination}
       />
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New member">
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="New member"
+      >
         <MemberForm
           submitting={createMutation.isPending}
           errorMessage={createMutation.error?.message ?? null}
@@ -304,14 +328,20 @@ function MembersPage() {
         />
       </Modal>
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Edit member">
+      <Modal
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        title="Edit member"
+      >
         {editing && (
           <MemberForm
             initial={editing}
             submitting={updateMutation.isPending}
             errorMessage={updateMutation.error?.message ?? null}
             onCancel={() => setEditing(null)}
-            onSubmit={(values) => updateMutation.mutate({ id: editing.id, ...values })}
+            onSubmit={(values) =>
+              updateMutation.mutate({ id: editing.id, ...values })
+            }
           />
         )}
       </Modal>
@@ -333,7 +363,11 @@ function MembersPage() {
         wide
         open={historyMember !== null}
         onClose={() => setHistoryMember(null)}
-        title={historyMember ? `Borrow history — ${historyMember.name}` : 'Borrow history'}
+        title={
+          historyMember
+            ? `Borrow history — ${historyMember.name}`
+            : 'Borrow history'
+        }
       >
         {historyMember && (
           <>

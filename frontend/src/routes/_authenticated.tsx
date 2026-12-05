@@ -1,4 +1,9 @@
-import { createFileRoute, Navigate, Outlet, redirect } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  Navigate,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router'
 import { getSession } from '#/lib/auth'
 import { useSessionQuery } from '#/lib/sessionQuery'
 
@@ -16,7 +21,7 @@ function AuthenticatedLayout() {
 
   if (isPending) {
     return (
-      <div className="flex items-center justify-center py-24 text-gray-400 text-sm">
+      <div className="flex items-center justify-center py-24 text-zinc-400 text-sm">
         Loading…
       </div>
     )

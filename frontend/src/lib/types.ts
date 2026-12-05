@@ -62,3 +62,53 @@ export interface MemberActiveBorrow {
   borrow_date: string
   due_date: string
 }
+
+export type CacheEventType =
+  | 'HIT'
+  | 'MISS'
+  | 'COALESCED'
+  | 'STORE'
+  | 'EXPIRED'
+  | 'EVICT'
+  | 'INVALIDATE'
+
+export interface CacheEvent {
+  id: number
+  type: CacheEventType
+  source: string
+  key: string
+  at: number
+  durationMs?: number
+}
+
+export interface CacheSettings {
+  ttlMs: number
+  latencyMs: number
+  maxEntries: number
+}
+
+export interface CacheStats {
+  hits: number
+  misses: number
+  coalesced: number
+  expired: number
+  evictions: number
+  invalidations: number
+  hitRatio: number
+  avgHitMs: number
+  avgMissMs: number
+}
+
+export interface CacheOverview {
+  sources: string[]
+  settings: CacheSettings
+  stats: CacheStats
+}
+
+export interface CacheEntry {
+  source: string
+  key: string
+  storedAt: number
+  expiresAt: number
+  ttlRemainingMs: number
+}

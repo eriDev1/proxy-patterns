@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import type { ColumnDef, PaginationState } from '@tanstack/react-table'
-import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Repeat } from 'lucide-react'
 import { api } from '#/lib/api'
 import { getRole, getSession } from '#/lib/auth'
 import { useSessionQuery } from '#/lib/sessionQuery'
@@ -10,6 +10,9 @@ import { queryKeys } from '#/lib/queryKeys'
 import type { Book, BorrowRecord, MemberActiveBorrow } from '#/lib/types'
 import type { PaginatedResponse } from '#/types/api'
 import { DataTable } from '#/components/DataTable'
+
+import { PageHeader } from '#/components/ui/PageHeader'
+import { ErrorMessage } from '#/components/ui/ErrorMessage'
 
 export const Route = createFileRoute('/_authenticated/borrow')({
   beforeLoad: async () => {
@@ -55,13 +58,19 @@ function BorrowPage() {
 
   const myBorrowsQuery = useQuery({
     queryKey: memberId
-      ? queryKeys.myBorrows(memberId, loanPagination.pageIndex, loanPagination.pageSize)
+      ? queryKeys.myBorrows(
+          memberId,
+          loanPagination.pageIndex,
+          loanPagination.pageSize,
+        )
       : ['myBorrows', 'pending'],
     queryFn: () => {
       const p = new URLSearchParams()
       p.set('page', String(loanPagination.pageIndex + 1))
       p.set('page_size', String(loanPagination.pageSize))
-      return api.get<PaginatedResponse<MemberActiveBorrow>>(`/borrow/my?${p.toString()}`)
+      return api.get<PaginatedResponse<MemberActiveBorrow>>(
+        `/borrow/my?${p.toString()}`,
+      )
     },
     enabled: memberId !== null,
   })
@@ -75,11 +84,12 @@ function BorrowPage() {
   }
 
   const borrowMutation = useMutation({
-    mutationFn: (bookId: string) => api.post<BorrowRecord>('/borrow', { bookId }),
+    mutationFn: (bookId: string) =>
+      api.post<BorrowRecord>('/borrow', { bookId }),
     onSuccess: (record) => {
       invalidateBorrowData()
       setSuccess(
-        `Borrowed on ${new Date(record.borrow_date).toLocaleDateString()}. Return by ${new Date(record.due_date).toLocaleDateString()}.`
+        `Borrowed on ${new Date(record.borrow_date).toLocaleDateString()}. Return by ${new Date(record.due_date).toLocaleDateString()}.`,
       )
     },
   })
@@ -110,19 +120,25 @@ function BorrowPage() {
         accessorKey: 'title',
         header: 'Title',
         cell: ({ getValue }) => (
-          <span className="font-medium text-gray-900">{getValue<string>()}</span>
+          <span className="font-medium text-zinc-900">
+            {getValue<string>()}
+          </span>
         ),
       },
       {
         accessorKey: 'author',
         header: 'Author',
-        cell: ({ getValue }) => <span className="text-gray-600">{getValue<string>()}</span>,
+        cell: ({ getValue }) => (
+          <span className="text-zinc-600">{getValue<string>()}</span>
+        ),
       },
       {
         accessorKey: 'isbn',
         header: 'ISBN',
         cell: ({ getValue }) => (
-          <span className="text-gray-500 font-mono text-xs">{getValue<string>()}</span>
+          <span className="text-zinc-500 font-mono text-xs">
+            {getValue<string>()}
+          </span>
         ),
       },
       {
@@ -137,7 +153,7 @@ function BorrowPage() {
                 borrowMutation.mutate(row.original.id)
               }}
               disabled={borrowingId === row.original.id}
-              className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-medium px-3 py-1.5 rounded-lg"
+              className="bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-medium px-3 py-1.5 rounded-lg"
             >
               {borrowingId === row.original.id ? 'Borrowing…' : 'Borrow'}
             </button>
@@ -149,15 +165,21 @@ function BorrowPage() {
 
   const loanColumns = useMemo<ColumnDef<MemberActiveBorrow>[]>(() => {
     const returningId =
-      returnMutation.isPending && returnMutation.variables ? returnMutation.variables : null
+      returnMutation.isPending && returnMutation.variables
+        ? returnMutation.variables
+        : null
     return [
       {
         id: 'title',
         header: 'Title',
         cell: ({ row }) => (
           <>
-            <div className="font-medium text-gray-900">{row.original.book_title}</div>
-            <div className="text-xs text-gray-500">{row.original.book_author}</div>
+            <div className="font-medium text-zinc-900">
+              {row.original.book_title}
+            </div>
+            <div className="text-xs text-zinc-500">
+              {row.original.book_author}
+            </div>
           </>
         ),
       },
@@ -165,7 +187,7 @@ function BorrowPage() {
         accessorKey: 'borrow_date',
         header: 'Borrowed',
         cell: ({ getValue }) => (
-          <span className="text-gray-600">
+          <span className="text-zinc-600">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -174,7 +196,7 @@ function BorrowPage() {
         accessorKey: 'due_date',
         header: 'Return by',
         cell: ({ getValue }) => (
-          <span className="text-gray-600 font-medium">
+          <span className="text-zinc-600 font-medium">
             {new Date(getValue<string>()).toLocaleDateString()}
           </span>
         ),
@@ -215,30 +237,31 @@ function BorrowPage() {
 
   if (!memberId) {
     return (
-      <div className="flex items-center justify-center py-24 text-gray-400 text-sm">
+      <div className="flex items-center justify-center py-24 text-zinc-400 text-sm">
         Loading…
       </div>
     )
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
-      <h1 className="text-2xl font-bold text-gray-900">Borrow &amp; Return</h1>
-      <p className="text-sm text-gray-500 -mt-4">
-        Loan length follows your member type (strategy): standard 14 days, student 21, premium 30.
-      </p>
+    <div className="mx-auto max-w-6xl space-y-8 px-6 py-8">
+      <PageHeader
+        icon={Repeat}
+        title="Borrow & return"
+        description="Loan length depends on your member type: standard 14 days, student 21, premium 30."
+      />
 
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 rounded-lg px-4 py-3">{error}</div>
-      )}
+      {error && <ErrorMessage message={error} />}
       {success && (
-        <div className="text-sm text-green-700 bg-green-50 rounded-lg px-4 py-3">{success}</div>
+        <div className="text-sm text-green-700 bg-green-50 rounded-lg px-4 py-3">
+          {success}
+        </div>
       )}
 
       <section>
         <div className="flex items-center gap-2 mb-3">
-          <ArrowDownToLine className="text-indigo-600" size={18} />
-          <h2 className="text-base font-semibold text-gray-800">
+          <ArrowDownToLine className="text-zinc-500" size={16} />
+          <h2 className="text-sm font-semibold text-zinc-900">
             Available books ({availableTotal})
           </h2>
         </div>
@@ -256,8 +279,8 @@ function BorrowPage() {
 
       <section>
         <div className="flex items-center gap-2 mb-3">
-          <ArrowUpFromLine className="text-amber-500" size={18} />
-          <h2 className="text-base font-semibold text-gray-800">
+          <ArrowUpFromLine className="text-zinc-500" size={16} />
+          <h2 className="text-sm font-semibold text-zinc-900">
             My current loans ({loansTotal})
           </h2>
         </div>

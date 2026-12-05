@@ -16,7 +16,7 @@ In your Supabase dashboard go to **Authentication → Users → Add user**. Fill
 { "role": "staff" }
 ```
 
-Copy and paste into the `app_metadata` field (not `user_metadata`).
+Set it in the `app_metadata` field (not `user_metadata`).
 
 **Or use SQL:** create the user in the dashboard first (same email/password), then run [`supabase/promote_staff.sql`](supabase/promote_staff.sql) in the SQL Editor after changing the email in the `where` clause. That sets `raw_app_meta_data.role` to `staff`, which is what the API reads as `app_metadata.role` on the JWT.
 
@@ -49,37 +49,57 @@ The API listens on `http://localhost:4000`.
 | Method | Path | Role required | Description |
 |---|---|---|---|
 | POST | `/auth/signup` | — | Register a new member |
-| GET | `/books` | any authenticated | List all books |
-| POST | `/books` | staff | Add a new book |
-| GET | `/members` | staff | List all members |
-| POST | `/members` | staff | Add a member record |
-| POST | `/borrow` | member | Borrow a book |
-| POST | `/return` | member | Return a book |
+| GET | `/books` | any authenticated | List books (served through the CacheProxy) |
+| POST / PUT / DELETE | `/books` | staff | Manage books (invalidates the books cache) |
+| GET | `/members` | staff | List members (served through the CacheProxy) |
+| POST / PUT / DELETE | `/members` | staff | Manage members (invalidates the members cache) |
+| POST | `/borrow`, `/return` | member | Borrow or return a book |
+| GET | `/cache` | any authenticated | Settings, stats and cached sources |
+| GET | `/cache/events?after=<id>` | any authenticated | Recent cache events |
+| GET | `/cache/entries` | any authenticated | Live cache entries with remaining TTL |
+| PUT | `/cache/settings` | staff | Update `ttlMs`, `latencyMs`, `maxEntries` |
+| DELETE | `/cache`, `/cache/:source` | staff | Invalidate all caches or one source |
+| DELETE | `/cache/stats` | staff | Reset statistics and event history |
 | GET | `/health` | — | Health check |
 
 All endpoints except `/auth/signup` and `/health` require `Authorization: Bearer <jwt>`.
+
+## Cache configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CACHE_TTL_MS` | `30000` | How long an entry stays fresh |
+| `SIMULATED_LATENCY_MS` | `1500` | Artificial delay added by the real fetcher |
+| `CACHE_MAX_ENTRIES` | `50` | Maximum entries per source before LRU eviction |
 
 ## Architecture
 
 ```
 src/
-  app.ts                        ← composition root, wires everything together
-  controllers/                  ← handle HTTP requests and responses
-  usecases/                     ← business logic (one class per operation)
-  domain/
-    entities/                   ← Book, Member, BorrowRecord
-    interfaces/                 ← IBookRepository, IMemberRepository, IBorrowRepository, IAuthService, IBorrowingStrategy, IUseCase
-  services/                     ← borrowing strategies (Standard, Premium, Student)
+  app.ts                          composition root
+  cache/
+    CacheProxy.ts                 Proxy: TTL check, coalescing, invalidation
+    InMemoryCacheStore.ts         Map-based store with LRU eviction
+    QueryKeyStrategy.ts           stable key from sorted query fields
+    CacheSettings.ts              runtime TTL / latency / capacity
+    CacheRegistry.ts              named caches for the dashboard
+    createCacheProxy.ts           factory used by app.ts
+    events/                       Observer: logger, stats, history, composite
   infrastructure/
-    supabase/                   ← Supabase client factory
-    repositories/               ← Supabase implementations of domain interfaces
-    auth/                       ← SupabaseAuthService
-  middleware/                   ← authMiddleware (Bearer verify) + requireRole
+    fetchers/                     RealSubjects with simulated latency
+    repositories/                 Supabase repositories
+    repositories/invalidating/    Decorators that invalidate after writes
+    time/SystemClock.ts           IClock implementation
+  domain/interfaces/              IDataFetcher, ICacheInvalidator, IClock, repositories
+  usecases/                       one class per operation
+  controllers/                    HTTP layer (CacheController for the dashboard)
+test/                             vitest specs with a fake clock
 ```
 
-This architecture follows Clean Architecture and SOLID principles:
-
-- **Single Responsibility**: each class has exactly one job
-- **Open/Closed**: adding a new borrowing strategy only requires a new class implementing `IBorrowingStrategy` — no existing code changes
-- **Dependency Injection**: all dependencies are passed via constructor in `app.ts`
-- **Strategy Pattern**: `StandardBorrowingStrategy`, `PremiumBorrowingStrategy`, and `StudentBorrowingStrategy` all implement `IBorrowingStrategy` and can be swapped at runtime
+Patterns used:
+- **Proxy:** `CacheProxy`
+- **Observer and Composite:** cache events
+- **Decorator:** invalidating repositories
+- **Strategy:** borrowing rules and cache keys
+- **Factory:** `createCacheProxy`
+- **Dependency Injection:** everything is wired in `app.ts`
