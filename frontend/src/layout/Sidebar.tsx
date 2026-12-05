@@ -32,9 +32,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             <Brand size={15} />
           </span>
           {!collapsed && (
-            <span className="truncate text-sm font-semibold">
-              Caching Proxy
-            </span>
+            <span className="truncate text-sm font-semibold">Bookshelf</span>
           )}
         </Link>
         <button
@@ -79,8 +77,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           collapsed && 'hidden',
         )}
       >
-        <div className="font-medium text-foreground">Programimi i Avancuar</div>
-        <div>UBT · Proxy Pattern</div>
+        <div className="font-medium text-foreground">Caching Proxy demo</div>
+        <div>Programimi i Avancuar · UBT</div>
       </div>
     </aside>
   )

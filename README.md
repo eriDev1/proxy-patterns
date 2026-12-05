@@ -1,67 +1,45 @@
-# Caching Proxy: Design Patterns
+# Bookshelf · Caching Proxy
 
-University project for *Programimi i Avancuar* (UBT, MSc). A **CacheProxy** wraps a slow **DataFetcher** (latency simulated with a sleep), caches responses by query key with a configurable TTL, logs every hit and miss, and is transparent to the caller.
+University project for *Programimi i Avancuar* (UBT, MSc), by Erind Avdiu and Vedat Aliu.
 
-The proxy code is a small reusable kit (`backend/src/kit`). The app around it is a book library. Books live in Supabase: a `pg_cron` job imports and refreshes them from the Open Library API once a day, and the app itself reads only Supabase. Every read goes through a proxy chain:
+**The assignment:** a CacheProxy wraps a slow DataFetcher. Responses are cached by query key with a configurable TTL, every hit and miss is logged, and the caller cannot tell the proxy is there.
+
+**The app:** Bookshelf, a small reading app. Search a catalogue of books, open one, and save it to your library as *To read*, *Reading* or *Done*. Every read goes through the caching proxy:
 
 ```
-Client → MetricsProxy (edge) → CacheProxy → RateLimitProxy → MetricsProxy (origin) → LatencyProxy → RealSubject
+first search for "dune"   → MISS → slow database (1.5 s)  → stored in the cache
+same search again         → HIT  → answered from memory (~1 ms)
 ```
 
-| Role | Code |
-|---|---|
-| Subject | `kit/DataFetcher.ts` |
-| Abstract proxy | `kit/FetcherProxy.ts`: shared `describe()`, `configure()`, event emission (Template Method) |
-| Caching proxy | `kit/proxies/CacheProxy.ts`: TTL, stale-while-revalidate, request coalescing, invalidation |
-| Protection proxy | `kit/proxies/RateLimitProxy.ts`: token bucket |
-| Smart reference | `kit/proxies/MetricsProxy.ts`: latency percentiles, used at the edge and at the origin |
-| Slow DataFetcher | `kit/proxies/LatencyProxy.ts`: sleeps before the real call |
-| RealSubjects | `CatalogSearchFetcher`, `BookDetailsFetcher`, `LibraryFetcher` (all Supabase) |
-| Builder | `kit/ProxyChain.ts` |
-| Clients | the Fastify routes in `modules/*/*.routes.ts` |
+The pages under **Under the hood** show the proxy at work: Cache Lab, Proxy Chain, Dashboard, Event log, History and Benchmark.
 
-Other patterns: Strategy (`EvictionPolicy` with LRU/LFU/FIFO subclasses), Observer (`EventBus` → logger, SSE, database recorders), Repository (Supabase access behind interfaces).
+## How it fits together
 
-## Setup
+- **Supabase** stores the books. Once a day, `pg_cron` imports and refreshes them from the Open Library API.
+- **Backend** (Fastify, TypeScript): every read passes through a chain of proxies that share one interface:
+  `MetricsProxy → CacheProxy → RateLimitProxy → MetricsProxy → LatencyProxy (sleep) → Supabase`
+- **Frontend** (React, TanStack): the app plus the "under the hood" pages, in light and dark themes.
 
-1. Create a Supabase project. In the SQL Editor run `backend/supabase/schema.sql`. It creates the tables, the `cache_key_stats` view and the `pg_cron` job that imports books from the Open Library API once a day (it also runs one import right away).
-2. `cp backend/.env.example backend/.env` and fill in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
-3. `cp frontend/.env.example frontend/.env`.
-4. Start both apps:
+## Run it
+
+1. In the Supabase SQL Editor, run `backend/supabase/schema.sql`.
+2. Copy `backend/.env.example` to `backend/.env` and add your Supabase URL and service-role key. Copy `frontend/.env.example` to `frontend/.env`.
+3. Start both apps and open http://localhost:3000:
 
 ```bash
 cd backend && npm install && npm run dev
 cd frontend && npm install && npm run dev
 ```
 
-Open http://localhost:3000.
+Run the tests with `cd backend && npm test`.
 
-## Test
+## Where to look
 
-```bash
-cd backend && npm test
-```
-
-## Structure
-
-```
-backend/src/
-  kit/               reusable proxy kit, no domain code (see kit/README.md)
-  modules/           one Fastify plugin per feature: routes → service → repository
-    catalog/         catalogue search and book details over Supabase
-    library/         reading list: repository, LibraryFetcher, LibraryService
-    sources/         describe and configure every proxy chain
-    events/          live SSE stream and cursor-paged history
-    history/         recorders (observers) and the Supabase history repository
-    benchmark/       seeded workload, proxy vs. direct
-  shared/            HttpError, Supabase client, row mapping
-  app.ts             builds the Fastify app
-  main.ts            composition root: builds the three chains and wires everything
-backend/supabase/    schema.sql (fresh install) and migrations
-backend/test/        kit/ and modules/
-
-frontend/src/
-  routes/            discover, book, library, monitor, chain, lab, events, history, benchmark
-  features/          library, openlibrary, sources, chain, cache, events, history, benchmark
-  layout/  ui/  lib/
-```
+| What | Where |
+|---|---|
+| The proxy pattern (reusable, no app code) | `backend/src/kit/` |
+| The caching proxy itself | `backend/src/kit/proxies/CacheProxy.ts` |
+| How the chains are built | `backend/src/main.ts` |
+| Features (routes → service → repository) | `backend/src/modules/` |
+| Database and daily sync | `backend/supabase/schema.sql` |
+| Pages | `frontend/src/routes/` |

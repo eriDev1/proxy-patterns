@@ -3,7 +3,7 @@ import {
   BookMarked,
   Compass,
   FlaskConical,
-  Gauge,
+  BookOpen,
   History,
   Layers,
   LayoutDashboard,
@@ -35,65 +35,60 @@ export interface NavGroup {
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Library',
+    label: 'App',
     items: [
       {
         to: '/',
         label: 'Discover',
         icon: Compass,
-        description: 'Search Open Library',
+        description: 'Search the book catalogue',
       },
       {
         to: '/library',
-        label: 'Library',
+        label: 'My library',
         icon: BookMarked,
-        description: 'Your books, synced with Open Library',
+        description: 'Books you saved, with status and rating',
       },
     ],
   },
   {
-    label: 'Proxy',
+    label: 'Under the hood',
     items: [
       {
-        to: '/monitor',
-        label: 'Dashboard',
-        icon: LayoutDashboard,
-        description: 'Live statistics for every proxy chain',
+        to: '/lab',
+        label: 'Cache Lab',
+        icon: FlaskConical,
+        description: 'Fetch twice: 1.5 s becomes 1 ms',
       },
       {
         to: '/chain',
         label: 'Proxy Chain',
         icon: Layers,
-        description: 'Every layer, its counters and settings',
+        description: 'Every proxy layer, live, with its settings',
       },
       {
-        to: '/lab',
-        label: 'Cache Lab',
-        icon: FlaskConical,
-        description: 'Send requests, see hits and misses',
+        to: '/monitor',
+        label: 'Dashboard',
+        icon: LayoutDashboard,
+        description: 'Hits and misses across the app',
       },
       {
         to: '/events',
-        label: 'Event stream',
+        label: 'Event log',
         icon: Activity,
-        description: 'Live events and saved history',
+        description: 'Every HIT and MISS as it happens',
       },
-    ],
-  },
-  {
-    label: 'Analysis',
-    items: [
       {
         to: '/history',
         label: 'History',
         icon: History,
-        description: 'Saved metrics, keys, runs and changes',
+        description: 'Statistics saved in Supabase',
       },
       {
         to: '/benchmark',
         label: 'Benchmark',
         icon: Timer,
-        description: 'Same workload with and without the proxy',
+        description: 'The same workload with and without the cache',
       },
     ],
   },
@@ -103,4 +98,4 @@ export const ALL_NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap(
   (group) => group.items,
 )
 
-export const BRAND_ICON = Gauge
+export const BRAND_ICON = BookOpen

@@ -52,7 +52,7 @@ function LibraryPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
-        title="Library"
+        title="My library"
         description="Your books, stored in Supabase and kept in sync with Open Library."
         actions={
           library.data && (
