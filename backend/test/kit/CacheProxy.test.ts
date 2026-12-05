@@ -61,6 +61,30 @@ describe('CacheProxy', () => {
     expect(setup.count('INVALIDATE')).toBe(1);
   });
 
+  it('invalidates only the entries that match a partial query', async () => {
+    await proxy.fetch({ search: 'a' });
+    await proxy.fetch({ search: 'b' });
+    proxy.invalidate({ search: 'a' });
+
+    expect(proxy.entries().map((entry) => entry.key)).toEqual(['books:search=b']);
+    expect(setup.keys('INVALIDATE')).toEqual(['books:search=a']);
+  });
+
+  it('prefetches entries that were used and are about to expire', async () => {
+    await proxy.fetch({ search: 'used' });
+    await proxy.fetch({ search: 'used' });
+    await proxy.fetch({ search: 'unused' });
+    setup.clock.advance(4_000);
+
+    expect(proxy.refreshExpiring(2_000, 1)).toBe(1);
+    await tick();
+    setup.clock.advance(2_000);
+
+    expect((await proxy.fetch({ search: 'used' })).call).toBe(3);
+    expect(setup.keys('PREFETCH')).toEqual(['books:search=used']);
+    expect(setup.count('HIT')).toBe(2);
+  });
+
   it('propagates errors without caching them', async () => {
     fetcher.failNext = true;
 

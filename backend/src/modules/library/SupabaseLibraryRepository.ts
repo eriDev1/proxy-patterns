@@ -17,30 +17,32 @@ function toEntry({ book, ...entry }: EntryRow): LibraryEntry {
 export class SupabaseLibraryRepository implements LibraryRepository {
   constructor(private readonly supabase: SupabaseClient) {}
 
-  async list({ status }: LibraryQuery): Promise<LibraryEntry[]> {
-    let query = this.table().select(ENTRY_COLUMNS).order('added_at', { ascending: false });
+  async list({ userId, status }: LibraryQuery): Promise<LibraryEntry[]> {
+    let query = this.table().select(ENTRY_COLUMNS).eq('user_id', userId).order('added_at', { ascending: false });
     if (status) query = query.eq('status', status);
     return orThrow(await query).map((row) => toEntry(row as unknown as EntryRow));
   }
 
-  async add(workId: string): Promise<LibraryEntry> {
+  async add(userId: string, workId: string): Promise<LibraryEntry> {
     const book = orThrow<{ id: string } | null>(
       await this.supabase.from('books').select('id').eq('work_id', workId).maybeSingle()
     );
     if (!book) throw new HttpError(404, `Book ${workId} is not in the catalogue`);
-    const result = await this.table().insert({ book_id: book.id }).select(ENTRY_COLUMNS).single();
+    const result = await this.table().insert({ user_id: userId, book_id: book.id }).select(ENTRY_COLUMNS).single();
     if (result.error?.code === UNIQUE_VIOLATION) throw new HttpError(409, 'This book is already in your library');
     return toEntry(orThrow(result) as unknown as EntryRow);
   }
 
-  async update(id: string, changes: BookChanges): Promise<LibraryEntry | undefined> {
+  async update(userId: string, id: string, changes: BookChanges): Promise<LibraryEntry | undefined> {
     const row = { ...toRow(changes), updated_at: new Date().toISOString() };
-    const data = orThrow(await this.table().update(row).eq('id', id).select(ENTRY_COLUMNS).maybeSingle());
+    const data = orThrow(
+      await this.table().update(row).eq('id', id).eq('user_id', userId).select(ENTRY_COLUMNS).maybeSingle()
+    );
     return data ? toEntry(data as unknown as EntryRow) : undefined;
   }
 
-  async remove(id: string): Promise<boolean> {
-    return orThrow(await this.table().delete().eq('id', id).select('id')).length > 0;
+  async remove(userId: string, id: string): Promise<boolean> {
+    return orThrow(await this.table().delete().eq('id', id).eq('user_id', userId).select('id')).length > 0;
   }
 
   private table() {

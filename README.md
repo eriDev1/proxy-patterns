@@ -4,7 +4,7 @@ University project for *Programimi i Avancuar* (UBT, MSc), by Erind Avdiu and Ve
 
 **The assignment:** a CacheProxy wraps a slow DataFetcher. Responses are cached by query key with a configurable TTL, every hit and miss is logged, and the caller cannot tell the proxy is there.
 
-**The app:** Bookshelf, a small reading app. Search a catalogue of books, open one, and save it to your library as *To read*, *Reading* or *Done*. Every read goes through the caching proxy:
+**The app:** Bookshelf, a small reading app. Sign in, search a catalogue of books, open one, and save it to your library as *To read*, *Reading* or *Done*. Every read goes through the caching proxy:
 
 ```
 first search for "dune"   → MISS → slow database (1.5 s)  → stored in the cache
@@ -17,14 +17,17 @@ The pages under **Under the hood** show the proxy at work: Cache Lab, Proxy Chai
 
 - **Supabase** stores the books. Once a day, `pg_cron` imports and refreshes them from the Open Library API.
 - **Backend** (Fastify, TypeScript): every read passes through a chain of proxies that share one interface:
-  `MetricsProxy → CacheProxy → RateLimitProxy → MetricsProxy → LatencyProxy (sleep) → Supabase`
+  `AccessProxy → MetricsProxy → CacheProxy → RateLimitProxy → MetricsProxy → LatencyProxy (sleep) → Supabase`
+- **Login:** Supabase Auth, login only. The session lives in httpOnly cookies that page JavaScript cannot read; the backend verifies the token on every request (a `Bearer` header works too) and each user sees only their own library. The AccessProxy refuses library reads without an owner, and the owner is part of the cache key.
+- **Cache warmer:** a background worker that refreshes popular entries shortly before they expire, so users get hits instead of misses.
 - **Frontend** (React, TanStack): the app plus the "under the hood" pages, in light and dark themes.
 
 ## Run it
 
-1. In the Supabase SQL Editor, run `backend/supabase/schema.sql`.
+1. In the Supabase SQL Editor, run `backend/supabase/schema.sql` (an existing database only needs `migration_007_users.sql`).
 2. Copy `backend/.env.example` to `backend/.env` and add your Supabase URL and service-role key. Copy `frontend/.env.example` to `frontend/.env`.
-3. Start both apps and open http://localhost:3000:
+3. Create a login with `cd backend && npm run seed -- <email> <password>`.
+4. Start both apps and open http://localhost:3000:
 
 ```bash
 cd backend && npm install && npm run dev
@@ -39,6 +42,8 @@ Run the tests with `cd backend && npm test`.
 |---|---|
 | The proxy pattern (reusable, no app code) | `backend/src/kit/` |
 | The caching proxy itself | `backend/src/kit/proxies/CacheProxy.ts` |
+| The cache warmer (background worker) | `backend/src/kit/CacheWarmer.ts` |
+| Login and the Bearer check | `backend/src/modules/auth/` |
 | How the chains are built | `backend/src/main.ts` |
 | Features (routes → service → repository) | `backend/src/modules/` |
 | Database and daily sync | `backend/supabase/schema.sql` |

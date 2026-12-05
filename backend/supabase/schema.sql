@@ -18,12 +18,15 @@ create table if not exists public.books (
 
 create table if not exists public.reading_list (
   id uuid primary key default gen_random_uuid(),
-  book_id uuid not null unique references public.books (id) on delete cascade,
+  user_id uuid references auth.users (id) on delete cascade,
+  book_id uuid not null references public.books (id) on delete cascade,
   status text not null default 'to_read' check (status in ('to_read', 'reading', 'done')),
   rating smallint check (rating between 1 and 5),
   added_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create unique index if not exists reading_list_user_book_idx on public.reading_list (user_id, book_id);
 
 create table if not exists public.sync_topics (
   query text primary key,

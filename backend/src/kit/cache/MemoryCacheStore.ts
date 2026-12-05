@@ -1,14 +1,16 @@
 import { EvictionPolicy } from './EvictionPolicy';
 
-export interface CacheEntry<T> {
+export interface CacheEntry<TQuery, T> {
   key: string;
+  query: TQuery;
   value: T;
   storedAt: number;
   expiresAt: number;
+  hits: number;
 }
 
-export class MemoryCacheStore<T> {
-  private readonly entries = new Map<string, CacheEntry<T>>();
+export class MemoryCacheStore<TQuery, T> {
+  private readonly entries = new Map<string, CacheEntry<TQuery, T>>();
 
   constructor(
     private policy: EvictionPolicy,
@@ -23,13 +25,13 @@ export class MemoryCacheStore<T> {
     return this.policy.name;
   }
 
-  get(key: string): CacheEntry<T> | undefined {
+  get(key: string): CacheEntry<TQuery, T> | undefined {
     const entry = this.entries.get(key);
     if (entry) this.policy.recordAccess(key);
     return entry;
   }
 
-  set(entry: CacheEntry<T>): string[] {
+  set(entry: CacheEntry<TQuery, T>): string[] {
     this.entries.set(entry.key, entry);
     this.policy.recordInsert(entry.key);
     return this.evictOverflow();
@@ -44,7 +46,7 @@ export class MemoryCacheStore<T> {
     for (const key of this.entries.keys()) this.delete(key);
   }
 
-  list(): CacheEntry<T>[] {
+  list(): CacheEntry<TQuery, T>[] {
     return [...this.entries.values()];
   }
 

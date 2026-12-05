@@ -8,9 +8,11 @@
     "start": "node dist/main.js",
     "dev": "ts-node src/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed": "ts-node src/seed.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.2.0",
     "@supabase/supabase-js": "^2.105.4",
     "dotenv": "^17.4.2",

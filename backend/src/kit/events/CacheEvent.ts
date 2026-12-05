@@ -3,12 +3,14 @@ export const CACHE_EVENT_TYPES = [
   'MISS',
   'STALE',
   'REFRESH',
+  'PREFETCH',
   'COALESCED',
   'STORE',
   'EXPIRED',
   'EVICT',
   'INVALIDATE',
   'THROTTLED',
+  'DENIED',
   'ERROR',
 ] as const;
 

@@ -7,6 +7,8 @@ import { libraryRoutes } from '../../src/modules/library/library.routes';
 import { InMemoryLibrary, testContext } from '../fakes';
 
 const hobbit = { workId: 'OL27482W' };
+const ana = 'ana';
+const ben = 'ben';
 
 function setup() {
   const { context } = testContext('library');
@@ -18,27 +20,40 @@ function setup() {
   )
     .delay(1_500)
     .cache({ ttlMs: 30_000 })
+    .requireOwner('userId')
     .build();
   const service = new LibraryService(repository, library);
-  return { repository, service };
+  return { repository, service, library };
 }
 
 describe('LibraryService', () => {
-  it('reads through the cache and invalidates it after a write', async () => {
+  it('reads through the cache and invalidates only that user after a write', async () => {
     const { service, repository } = setup();
-    await service.list({});
-    await service.list({});
-    await service.add(hobbit.workId);
-    const books = await service.list({});
+    await service.list(ana);
+    await service.list(ben);
+    await service.add(ana, hobbit.workId);
+    const anaBooks = await service.list(ana);
+    const benBooks = await service.list(ben);
 
-    expect(repository.listCalls).toBe(2);
-    expect(books.map((book) => book.title)).toEqual(['The Hobbit']);
+    expect(repository.listCalls).toBe(3);
+    expect(anaBooks.map((book) => book.title)).toEqual(['The Hobbit']);
+    expect(benBooks).toEqual([]);
+  });
+
+  it('refuses a read without an owner before it reaches the cache', async () => {
+    const { library, repository } = setup();
+
+    await expect(library.fetcher.fetch({})).rejects.toMatchObject({ statusCode: 401 });
+    expect(repository.listCalls).toBe(0);
   });
 });
 
 describe('library routes', () => {
-  async function app() {
+  async function app(userId = ana) {
     const server = Fastify();
+    server.addHook('preHandler', async (request) => {
+      request.user = { id: userId, email: `${userId}@test.dev` };
+    });
     await server.register(libraryRoutes, { prefix: '/library', service: setup().service });
     return server;
   }

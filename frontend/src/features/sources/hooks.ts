@@ -13,6 +13,15 @@ export function useSources() {
   })
 }
 
+export function useWarmer() {
+  return useQuery({
+    queryKey: sourceKeys.warmer,
+    queryFn: sourcesApi.warmer,
+    refetchInterval: 3000,
+    staleTime: 0,
+  })
+}
+
 export function useSource(name: SourceName) {
   const query = useSources()
   return {

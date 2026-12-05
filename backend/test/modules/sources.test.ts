@@ -14,9 +14,13 @@ describe('SourcesService', () => {
     )
       .cache({ ttlMs: 10_000 })
       .build();
-    const service = new SourcesService([source], async (changes) => {
-      recorded.push(...changes);
-    });
+    const service = new SourcesService(
+      [source],
+      async (changes) => {
+        recorded.push(...changes);
+      },
+      { status: () => ({ intervalMs: 1, aheadMs: 1, minHits: 1, runs: 0, prefetched: 0 }) }
+    );
 
     await service.configure('books', 0, { ttlMs: 2_000, maxEntries: 50, evictionPolicy: 'lfu' });
 

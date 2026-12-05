@@ -5,12 +5,14 @@ export type CacheEventType =
   | 'MISS'
   | 'STALE'
   | 'REFRESH'
+  | 'PREFETCH'
   | 'COALESCED'
   | 'STORE'
   | 'EXPIRED'
   | 'EVICT'
   | 'INVALIDATE'
   | 'THROTTLED'
+  | 'DENIED'
   | 'ERROR'
 
 export interface CacheEvent {
@@ -46,6 +48,15 @@ export interface SourceDescription {
   description: string
   origin: string
   layers: Layer[]
+}
+
+export interface WarmerStatus {
+  intervalMs: number
+  aheadMs: number
+  minHits: number
+  runs: number
+  prefetched: number
+  lastRunAt?: number
 }
 
 export interface CacheEntry {

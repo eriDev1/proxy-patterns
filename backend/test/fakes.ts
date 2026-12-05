@@ -110,16 +110,17 @@ export class InMemoryLibrary implements LibraryRepository {
 
   constructor(private readonly catalog = new InMemoryBooks()) {}
 
-  async list({ status }: LibraryQuery): Promise<LibraryEntry[]> {
+  async list({ userId, status }: LibraryQuery): Promise<LibraryEntry[]> {
     this.listCalls += 1;
-    return this.entries.filter((entry) => !status || entry.status === status);
+    return this.mine(userId).filter((entry) => !status || entry.status === status);
   }
 
-  async add(workId: string): Promise<LibraryEntry> {
+  async add(userId: string, workId: string): Promise<LibraryEntry> {
     const found = await this.catalog.find(workId);
     if (!found) throw new HttpError(404, 'not in catalogue');
-    if (this.entries.some((entry) => entry.workId === workId)) throw new HttpError(409, 'duplicate');
-    const entry: LibraryEntry = {
+    if (this.mine(userId).some((entry) => entry.workId === workId)) throw new HttpError(409, 'duplicate');
+    const entry: LibraryEntry & { userId: string } = {
+      userId,
       ...found,
       id: `00000000-0000-4000-8000-${String(this.entries.length).padStart(12, '0')}`,
       status: 'to_read',
@@ -130,16 +131,24 @@ export class InMemoryLibrary implements LibraryRepository {
     return entry;
   }
 
-  async update(id: string, changes: BookChanges): Promise<LibraryEntry | undefined> {
-    const entry = this.entries.find((existing) => existing.id === id);
+  async update(userId: string, id: string, changes: BookChanges): Promise<LibraryEntry | undefined> {
+    const entry = this.mine(userId).find((existing) => existing.id === id);
     if (entry) Object.assign(entry, changes, { rating: changes.rating ?? entry.rating });
     return entry;
   }
 
-  async remove(id: string): Promise<boolean> {
+  async remove(userId: string, id: string): Promise<boolean> {
     const before = this.entries.length;
-    this.entries = this.entries.filter((entry) => entry.id !== id);
+    this.entries = this.entries.filter((entry) => !(entry.id === id && this.owner(entry) === userId));
     return this.entries.length < before;
+  }
+
+  private mine(userId?: string): LibraryEntry[] {
+    return this.entries.filter((entry) => this.owner(entry) === userId);
+  }
+
+  private owner(entry: LibraryEntry): string {
+    return (entry as LibraryEntry & { userId: string }).userId;
   }
 }
 

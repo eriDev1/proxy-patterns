@@ -1,6 +1,10 @@
+import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import Fastify, { FastifyError, FastifyInstance } from 'fastify';
 import { DataFetcher } from './kit/DataFetcher';
+import { AuthService } from './modules/auth/AuthService';
+import { authRoutes } from './modules/auth/auth.routes';
+import { authenticateWith } from './modules/auth/authenticate';
 import { RateLimitError } from './kit/RateLimitError';
 import { EventBus } from './kit/events/EventBus';
 import { BenchmarkService } from './modules/benchmark/BenchmarkService';
@@ -16,6 +20,7 @@ import { SourcesService } from './modules/sources/SourcesService';
 import { sourceRoutes } from './modules/sources/sources.routes';
 
 export interface AppDependencies {
+  auth: AuthService;
   bus: EventBus;
   search: DataFetcher<CatalogQuery, CatalogPage>;
   books: DataFetcher<BookQuery, Book>;
@@ -24,14 +29,16 @@ export interface AppDependencies {
   benchmark: BenchmarkService;
   history: HistoryRepository;
   corsOrigin: string;
+  secureCookies?: boolean;
   logger?: boolean;
 }
 
 export async function buildApp(dependencies: AppDependencies): Promise<FastifyInstance> {
-  const { bus, search, books, library, sources, benchmark, history, corsOrigin } = dependencies;
+  const { auth, bus, search, books, library, sources, benchmark, history, corsOrigin } = dependencies;
   const app = Fastify({ logger: dependencies.logger ?? false, disableRequestLogging: true });
 
-  await app.register(cors, { origin: corsOrigin, methods: ['GET', 'POST', 'PATCH', 'DELETE'] });
+  await app.register(cookie);
+  await app.register(cors, { origin: corsOrigin, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE'] });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     const statusCode = error.statusCode ?? 500;
@@ -40,12 +47,23 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
     return reply.code(statusCode).send({ error: error.statusCode ? error.message : 'Internal server error' });
   });
 
+  const authenticate = authenticateWith(auth);
+
   app.get('/health', async () => ({ status: 'ok' }));
-  await app.register(catalogRoutes, { prefix: '/catalog', search, books });
-  await app.register(libraryRoutes, { prefix: '/library', service: library });
-  await app.register(sourceRoutes, { prefix: '/sources', service: sources });
-  await app.register(eventRoutes, { prefix: '/events', bus, repository: history, corsOrigin });
-  await app.register(historyRoutes, { prefix: '/history', repository: history });
-  await app.register(benchmarkRoutes, { prefix: '/benchmark', service: benchmark });
+  await app.register(authRoutes, {
+    prefix: '/auth',
+    service: auth,
+    authenticate,
+    secureCookies: dependencies.secureCookies ?? false,
+  });
+  await app.register(async (api) => {
+    api.addHook('preHandler', authenticate);
+    await api.register(catalogRoutes, { prefix: '/catalog', search, books });
+    await api.register(libraryRoutes, { prefix: '/library', service: library });
+    await api.register(sourceRoutes, { prefix: '/sources', service: sources });
+    await api.register(eventRoutes, { prefix: '/events', bus, repository: history, corsOrigin });
+    await api.register(historyRoutes, { prefix: '/history', repository: history });
+    await api.register(benchmarkRoutes, { prefix: '/benchmark', service: benchmark });
+  });
   return app;
 }

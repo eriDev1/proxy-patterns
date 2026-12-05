@@ -1,5 +1,6 @@
 import { DataFetcher } from './DataFetcher';
 import { FetcherProxy, LayerDescription, Settings } from './FetcherProxy';
+import { Warmable } from './CacheWarmer';
 import { Query } from './cache/cacheKey';
 import { CacheEntrySummary, CacheProxy } from './proxies/CacheProxy';
 
@@ -14,7 +15,15 @@ export interface SourceDescription extends SourceInfo {
   layers: LayerDescription[];
 }
 
-export class CachedSource<TQuery extends Query<TQuery>, TResult> {
+export interface ManagedSource extends Warmable {
+  describe(): SourceDescription;
+  configure(index: number, patch: Settings): boolean;
+  entries(): CacheEntrySummary[];
+  invalidate(): void;
+  reset(): void;
+}
+
+export class CachedSource<TQuery extends Query<TQuery>, TResult> implements ManagedSource {
   constructor(
     readonly info: SourceInfo,
     readonly fetcher: DataFetcher<TQuery, TResult>,
@@ -44,8 +53,12 @@ export class CachedSource<TQuery extends Query<TQuery>, TResult> {
     return this.cache()?.entries() ?? [];
   }
 
-  invalidate(): void {
-    this.cache()?.invalidate();
+  invalidate(match?: Partial<TQuery>): void {
+    this.cache()?.invalidate(match);
+  }
+
+  refreshExpiring(withinMs: number, minHits: number): number {
+    return this.cache()?.refreshExpiring(withinMs, minHits) ?? 0;
   }
 
   reset(): void {

@@ -9,25 +9,25 @@ export class LibraryService {
     private readonly library: CachedSource<LibraryQuery, LibraryEntry[]>
   ) {}
 
-  list(query: LibraryQuery): Promise<LibraryEntry[]> {
-    return this.library.fetcher.fetch(query);
+  list(userId: string, query: LibraryQuery = {}): Promise<LibraryEntry[]> {
+    return this.library.fetcher.fetch({ ...query, userId });
   }
 
-  async add(workId: string): Promise<LibraryEntry> {
-    return this.changed(await this.repository.add(workId));
+  async add(userId: string, workId: string): Promise<LibraryEntry> {
+    return this.changed(userId, await this.repository.add(userId, workId));
   }
 
-  async update(id: string, changes: BookChanges): Promise<LibraryEntry> {
-    return this.changed(await this.repository.update(id, changes));
+  async update(userId: string, id: string, changes: BookChanges): Promise<LibraryEntry> {
+    return this.changed(userId, await this.repository.update(userId, id, changes));
   }
 
-  async remove(id: string): Promise<void> {
-    this.changed((await this.repository.remove(id)) || undefined);
+  async remove(userId: string, id: string): Promise<void> {
+    this.changed(userId, (await this.repository.remove(userId, id)) || undefined);
   }
 
-  private changed<T>(value: T | undefined): T {
+  private changed<T>(userId: string, value: T | undefined): T {
     if (value === undefined) throw new HttpError(404, 'Book not found');
-    this.library.invalidate();
+    this.library.invalidate({ userId });
     return value;
   }
 }

@@ -1,4 +1,5 @@
 import { FastifyPluginAsync } from 'fastify';
+import { userOf } from '../auth/authenticate';
 import { LibraryService } from './LibraryService';
 import { BookChanges, LibraryQuery, READING_STATUSES } from './types';
 
@@ -31,18 +32,20 @@ const updateSchema = {
 } as const;
 
 export const libraryRoutes: FastifyPluginAsync<{ service: LibraryService }> = async (app, { service }) => {
-  app.get<{ Querystring: LibraryQuery }>('/', { schema: listSchema }, (request) => service.list(request.query));
+  app.get<{ Querystring: Pick<LibraryQuery, 'status'> }>('/', { schema: listSchema }, (request) =>
+    service.list(userOf(request).id, request.query)
+  );
 
   app.post<{ Body: { workId: string } }>('/', { schema: addSchema }, async (request, reply) =>
-    reply.code(201).send(await service.add(request.body.workId))
+    reply.code(201).send(await service.add(userOf(request).id, request.body.workId))
   );
 
   app.patch<{ Params: { id: string }; Body: BookChanges }>('/:id', { schema: updateSchema }, (request) =>
-    service.update(request.params.id, request.body)
+    service.update(userOf(request).id, request.params.id, request.body)
   );
 
   app.delete<{ Params: { id: string } }>('/:id', { schema: { params: idParams } }, async (request, reply) => {
-    await service.remove(request.params.id);
+    await service.remove(userOf(request).id, request.params.id);
     return reply.code(204).send();
   });
 };

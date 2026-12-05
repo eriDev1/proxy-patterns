@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Clock, Database, Gauge, ShieldAlert, ShieldCheck } from 'lucide-react'
+import {
+  Clock,
+  Database,
+  Gauge,
+  LockKeyhole,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Layer, Setting } from '#/features/sources/types'
 import { formatMs, formatPercent } from '#/lib/format'
@@ -12,6 +19,10 @@ const APPEARANCE: Record<string, { icon: LucideIcon; role: string }> = {
   CacheProxy: {
     icon: ShieldCheck,
     role: 'Caching proxy: TTL, stale-while-revalidate, coalescing',
+  },
+  AccessProxy: {
+    icon: LockKeyhole,
+    role: 'Protection proxy: only the signed-in owner',
   },
   RateLimitProxy: { icon: ShieldAlert, role: 'Protection proxy: token bucket' },
   LatencyProxy: {

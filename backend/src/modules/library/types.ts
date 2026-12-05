@@ -17,4 +17,4 @@ export interface BookChanges {
   rating?: number | null;
 }
 
-export type LibraryQuery = { status?: string };
+export type LibraryQuery = { userId?: string; status?: string };

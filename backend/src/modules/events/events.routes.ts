@@ -52,6 +52,7 @@ export const eventRoutes: FastifyPluginAsync<EventRouteOptions> = async (app, { 
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
       'Access-Control-Allow-Origin': corsOrigin,
+      'Access-Control-Allow-Credentials': 'true',
     });
     reply.raw.write('retry: 2000\n\n');
     const unsubscribe = bus.subscribe({

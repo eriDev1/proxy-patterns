@@ -16,6 +16,8 @@ const layerSchema = {
 export const sourceRoutes: FastifyPluginAsync<{ service: SourcesService }> = async (app, { service }) => {
   app.get('/', async () => service.list());
 
+  app.get('/warmer', async () => service.warmerStatus());
+
   app.get<{ Params: NameParams }>('/:name', async (request) => service.describe(request.params.name));
 
   app.get<{ Params: NameParams }>('/:name/entries', async (request) => service.entries(request.params.name));

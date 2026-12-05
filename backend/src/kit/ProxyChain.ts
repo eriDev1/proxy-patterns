@@ -4,6 +4,7 @@ import { DataFetcher } from './DataFetcher';
 import { FetcherProxy, ProxyContext } from './FetcherProxy';
 import { Query } from './cache/cacheKey';
 import { EventBus } from './events/EventBus';
+import { AccessProxy } from './proxies/AccessProxy';
 import { CacheProxy, CacheSettings } from './proxies/CacheProxy';
 import { LatencyProxy } from './proxies/LatencyProxy';
 import { MetricsProxy } from './proxies/MetricsProxy';
@@ -43,6 +44,10 @@ export class ProxyChain<TQuery extends Query<TQuery>, TResult> {
   cache(settings: Partial<CacheSettings> & Pick<CacheSettings, 'ttlMs'>): this {
     const values = { staleWhileRevalidateMs: 0, maxEntries: 50, evictionPolicy: 'lru', ...settings };
     return this.wrap(new CacheProxy(this.current, this.context, values, 'cache'));
+  }
+
+  requireOwner(field: keyof TQuery): this {
+    return this.wrap(new AccessProxy(this.current, this.context, field));
   }
 
   build(): CachedSource<TQuery, TResult> {

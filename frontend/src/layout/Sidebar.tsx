@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { readSignedInEmail } from '#/features/auth/session'
+import { useAuth } from '#/features/auth/useAuth'
 import { cn } from '#/ui/cn'
 import { BRAND_ICON, NAV_GROUPS } from './navigation'
 import type { NavItem } from './navigation'
@@ -11,6 +13,8 @@ interface SidebarProps {
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const Brand = BRAND_ICON
+  const { logout } = useAuth()
+  const email = readSignedInEmail()
   return (
     <aside
       className={cn(
@@ -73,12 +77,26 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
       <div
         className={cn(
-          'border-t border-line px-3 py-3 text-xs text-muted-foreground',
-          collapsed && 'hidden',
+          'flex items-center gap-2 border-t border-line py-3 text-xs',
+          collapsed ? 'justify-center px-2' : 'pr-2 pl-3',
         )}
       >
-        <div className="font-medium text-foreground">Caching Proxy demo</div>
-        <div>Programimi i Avancuar · UBT</div>
+        {!collapsed && (
+          <div className="min-w-0 flex-1">
+            <div className="text-muted-foreground">Signed in as</div>
+            <div className="truncate font-medium text-foreground">{email}</div>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
+          aria-label="Sign out"
+          title="Sign out"
+          className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-paper hover:text-foreground"
+        >
+          <LogOut className="size-4" />
+        </button>
       </div>
     </aside>
   )

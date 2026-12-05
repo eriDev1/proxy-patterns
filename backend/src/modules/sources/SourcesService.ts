@@ -1,19 +1,23 @@
-import { CachedSource, SourceDescription } from '../../kit/CachedSource';
+import { ManagedSource, SourceDescription } from '../../kit/CachedSource';
+import { WarmerStatus } from '../../kit/CacheWarmer';
 import { Settings } from '../../kit/FetcherProxy';
 import { CacheEntrySummary } from '../../kit/proxies/CacheProxy';
 import { HttpError } from '../../shared/HttpError';
 import { SettingsChange } from '../history/types';
 
-type AnySource = CachedSource<never, unknown>;
-
 export class SourcesService {
-  private readonly sources: Map<string, AnySource>;
+  private readonly sources: Map<string, ManagedSource>;
 
   constructor(
-    sources: readonly AnySource[],
-    private readonly recordChanges: (changes: SettingsChange[]) => Promise<void>
+    sources: readonly ManagedSource[],
+    private readonly recordChanges: (changes: SettingsChange[]) => Promise<void>,
+    private readonly warmer: { status(): WarmerStatus }
   ) {
     this.sources = new Map(sources.map((source) => [source.name, source]));
+  }
+
+  warmerStatus(): WarmerStatus {
+    return this.warmer.status();
   }
 
   list(): SourceDescription[] {
@@ -51,7 +55,7 @@ export class SourcesService {
     this.find(name).reset();
   }
 
-  private find(name: string): AnySource {
+  private find(name: string): ManagedSource {
     const source = this.sources.get(name);
     if (!source) throw new HttpError(404, `Source ${name} not found`);
     return source;

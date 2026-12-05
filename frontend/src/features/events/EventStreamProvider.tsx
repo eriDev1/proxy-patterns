@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { apiUrl } from '#/lib/http'
+import { apiUrl, refreshSession } from '#/lib/http'
 import { sourceKeys, sourcesApi } from '#/features/sources/api'
 import type { CacheEvent } from '#/features/sources/types'
 
@@ -12,6 +12,34 @@ interface EventStreamValue {
 
 const MAX_EVENTS = 500
 const REFRESH_DELAY_MS = 250
+const RETRY_MS = 2_000
+
+async function readStream(
+  signal: AbortSignal,
+  onOpen: () => void,
+  onEvent: (event: CacheEvent) => void,
+): Promise<void> {
+  const response = await fetch(`${apiUrl()}/events/stream`, {
+    signal,
+    credentials: 'include',
+  })
+  if (response.status === 401) await refreshSession()
+  if (!response.ok || !response.body) return
+  onOpen()
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) return
+    buffer += value
+    const messages = buffer.split('\n\n')
+    buffer = messages.pop() ?? ''
+    for (const message of messages) {
+      const data = message.split('\n').find((line) => line.startsWith('data: '))
+      if (data) onEvent(JSON.parse(data.slice(6)) as CacheEvent)
+    }
+  }
+}
 
 const EventStreamContext = createContext<EventStreamValue>({
   events: [],
@@ -55,25 +83,31 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
       )
       .catch(() => undefined)
 
-    const stream = new EventSource(`${apiUrl()}/events/stream`)
-    stream.onopen = () => setConnected(true)
-    stream.onerror = () => setConnected(false)
-    stream.addEventListener('cache', (message) => {
-      const event = JSON.parse(
-        (message as MessageEvent<string>).data,
-      ) as CacheEvent
-      setEvents((current) => mergeNewest(current, [event]))
-      scheduleRefresh()
-    })
+    const controller = new AbortController()
+    const connect = async () => {
+      while (!controller.signal.aborted) {
+        await readStream(
+          controller.signal,
+          () => setConnected(true),
+          (event) => {
+            setEvents((current) => mergeNewest(current, [event]))
+            scheduleRefresh()
+          },
+        ).catch(() => undefined)
+        setConnected(false)
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS))
+      }
+    }
+    void connect()
 
-    const closeStream = () => stream.close()
+    const closeStream = () => controller.abort()
     window.addEventListener('pagehide', closeStream)
 
     return () => {
       closed = true
       window.clearTimeout(refreshTimer.current)
       window.removeEventListener('pagehide', closeStream)
-      stream.close()
+      controller.abort()
     }
   }, [queryClient])
 

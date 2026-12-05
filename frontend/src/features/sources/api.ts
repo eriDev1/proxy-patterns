@@ -4,11 +4,13 @@ import type {
   CacheEvent,
   SourceDescription,
   SourceName,
+  WarmerStatus,
 } from './types'
 
 export const sourceKeys = {
   all: ['sources'] as const,
   list: ['sources', 'list'] as const,
+  warmer: ['sources', 'warmer'] as const,
   entries: (name: SourceName) => ['sources', name, 'entries'] as const,
 }
 
@@ -33,6 +35,7 @@ const query = (params: object) =>
 
 export const sourcesApi = {
   list: () => http.get<SourceDescription[]>('/sources'),
+  warmer: () => http.get<WarmerStatus>('/sources/warmer'),
   entries: (name: SourceName) =>
     http.get<CacheEntry[]>(`/sources/${name}/entries`),
   configure: (

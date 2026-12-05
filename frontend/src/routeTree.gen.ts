@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as MonitorRouteImport } from './routes/monitor'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as HistoryRouteImport } from './routes/history'
@@ -28,6 +29,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const MonitorRoute = MonitorRouteImport.update({
   id: '/monitor',
   path: '/monitor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LibraryRoute = LibraryRouteImport.update({
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/lab': typeof LabRoute
   '/library': typeof LibraryRoute
+  '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/lab': typeof LabRoute
   '/library': typeof LibraryRoute
+  '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/lab': typeof LabRoute
   '/library': typeof LibraryRoute
+  '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
   '/settings': typeof SettingsRoute
   '/book/$workId': typeof BookWorkIdRoute
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/lab'
     | '/library'
+    | '/login'
     | '/monitor'
     | '/settings'
     | '/book/$workId'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/lab'
     | '/library'
+    | '/login'
     | '/monitor'
     | '/settings'
     | '/book/$workId'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/lab'
     | '/library'
+    | '/login'
     | '/monitor'
     | '/settings'
     | '/book/$workId'
@@ -155,6 +167,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LabRoute: typeof LabRoute
   LibraryRoute: typeof LibraryRoute
+  LoginRoute: typeof LoginRoute
   MonitorRoute: typeof MonitorRoute
   SettingsRoute: typeof SettingsRoute
   BookWorkIdRoute: typeof BookWorkIdRoute
@@ -174,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/monitor'
       fullPath: '/monitor'
       preLoaderRoute: typeof MonitorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/library': {
@@ -243,6 +263,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LabRoute: LabRoute,
   LibraryRoute: LibraryRoute,
+  LoginRoute: LoginRoute,
   MonitorRoute: MonitorRoute,
   SettingsRoute: SettingsRoute,
   BookWorkIdRoute: BookWorkIdRoute,

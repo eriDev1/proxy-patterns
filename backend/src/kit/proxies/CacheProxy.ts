@@ -25,7 +25,7 @@ export class CacheProxy<TQuery extends Query<TQuery>, TResult> extends FetcherPr
     { key: 'maxEntries', label: 'Max entries', min: 1, max: 1_000 },
     { key: 'evictionPolicy', label: 'Eviction policy', options: EVICTION_POLICIES },
   ];
-  private readonly store = new MemoryCacheStore<TResult>(
+  private readonly store = new MemoryCacheStore<TQuery, TResult>(
     createEvictionPolicy(this.settings.evictionPolicy),
     this.settings.maxEntries
   );
@@ -39,10 +39,12 @@ export class CacheProxy<TQuery extends Query<TQuery>, TResult> extends FetcherPr
     const now = this.context.clock.now();
 
     if (entry && now < entry.expiresAt) {
+      entry.hits += 1;
       this.emit('HIT', key);
       return entry.value;
     }
     if (entry) {
+      entry.hits += 1;
       this.emit('STALE', key);
       this.revalidate(key, query);
       return entry.value;
@@ -56,11 +58,25 @@ export class CacheProxy<TQuery extends Query<TQuery>, TResult> extends FetcherPr
     return this.load(key, query);
   }
 
-  invalidate(): void {
+  invalidate(match: Partial<TQuery> = {}): void {
     this.generation += 1;
     this.inFlight.clear();
-    this.store.clear();
-    this.emit('INVALIDATE', `${this.context.source}:*`);
+    for (const entry of this.store.list()) {
+      if (matches(entry.query, match)) this.store.delete(entry.key);
+    }
+    this.emit('INVALIDATE', this.keyOf(match as TQuery).replace(/:$/, ':*'));
+  }
+
+  refreshExpiring(withinMs: number, minHits: number): number {
+    const deadline = this.context.clock.now() + withinMs;
+    const due = this.store
+      .list()
+      .filter((entry) => entry.expiresAt <= deadline && entry.hits >= minHits && !this.inFlight.has(entry.key));
+    for (const entry of due) {
+      this.emit('PREFETCH', entry.key);
+      this.load(entry.key, entry.query).catch(() => undefined);
+    }
+    return due.length;
   }
 
   entries(): CacheEntrySummary[] {
@@ -85,6 +101,7 @@ export class CacheProxy<TQuery extends Query<TQuery>, TResult> extends FetcherPr
       hits: this.count('HIT'),
       stale: this.count('STALE'),
       coalesced: this.count('COALESCED'),
+      prefetched: this.count('PREFETCH'),
       misses: this.count('MISS'),
       evictions: this.count('EVICT'),
       entries: this.store.size,
@@ -101,7 +118,7 @@ export class CacheProxy<TQuery extends Query<TQuery>, TResult> extends FetcherPr
     for (const key of evicted) this.emit('EVICT', key);
   }
 
-  private lookup(key: string): CacheEntry<TResult> | undefined {
+  private lookup(key: string): CacheEntry<TQuery, TResult> | undefined {
     const entry = this.store.get(key);
     if (entry && this.context.clock.now() >= entry.expiresAt + this.settings.staleWhileRevalidateMs) {
       this.store.delete(key);
@@ -124,7 +141,7 @@ export class CacheProxy<TQuery extends Query<TQuery>, TResult> extends FetcherPr
       .fetch(query)
       .then(
         (value) => {
-          if (generation === this.generation) this.save(key, value, startedAt);
+          if (generation === this.generation) this.save(key, query, value, startedAt);
           return value;
         },
         (error: unknown) => {
@@ -139,11 +156,15 @@ export class CacheProxy<TQuery extends Query<TQuery>, TResult> extends FetcherPr
     return request;
   }
 
-  private save(key: string, value: TResult, startedAt: number): void {
+  private save(key: string, query: TQuery, value: TResult, startedAt: number): void {
     const storedAt = this.context.clock.now();
-    const evicted = this.store.set({ key, value, storedAt, expiresAt: storedAt + this.settings.ttlMs });
+    const evicted = this.store.set({ key, query, value, storedAt, expiresAt: storedAt + this.settings.ttlMs, hits: 0 });
     this.totalMissMs += storedAt - startedAt;
     this.emit('STORE', key, storedAt - startedAt);
     for (const evictedKey of evicted) this.emit('EVICT', evictedKey);
   }
+}
+
+function matches<TQuery>(query: TQuery, match: Partial<TQuery>): boolean {
+  return Object.entries(match).every(([field, value]) => query[field as keyof TQuery] === value);
 }

@@ -4,9 +4,14 @@ import { ArrowDown, RotateCcw, Trash2 } from 'lucide-react'
 import { LayerCard } from '#/features/chain/LayerCard'
 import { builderCode } from '#/features/chain/builderCode'
 import { SourcePicker } from '#/features/sources/SourcePicker'
-import { useSource, useSourceActions } from '#/features/sources/hooks'
+import {
+  useSource,
+  useSourceActions,
+  useWarmer,
+} from '#/features/sources/hooks'
 import type { SourceName } from '#/features/sources/types'
 import { Button } from '#/ui/Button'
+import { formatMs } from '#/lib/format'
 import { Card } from '#/ui/Card'
 import { ErrorMessage } from '#/ui/ErrorMessage'
 import { PageHeader } from '#/ui/PageHeader'
@@ -19,6 +24,10 @@ const REASONS = [
   [
     'Every layer extends FetcherProxy',
     'Each proxy wraps the next one through the DataFetcher interface without knowing what it is. This page renders them all with the same describe() and configure(), so no layer is special-cased.',
+  ],
+  [
+    'Access control sits outermost',
+    'The library chain starts with an AccessProxy. A request without an owner is refused before it can read or fill anyone’s cache, and the owner is part of the cache key, so every user gets private entries.',
   ],
   [
     'Rate limiting sits behind the cache',
@@ -34,6 +43,7 @@ function ProxyChainPage() {
   const [sourceName, setSourceName] = useState<SourceName>('library')
   const { source, error } = useSource(sourceName)
   const { configure, clearCache, resetStats } = useSourceActions(sourceName)
+  const warmer = useWarmer().data
   const onConfigure = useCallback(
     (layer: number) => (patch: Record<string, number | string>) =>
       configure.mutate({ layer, patch }),
@@ -108,6 +118,30 @@ function ProxyChainPage() {
             <pre className="overflow-x-auto rounded-md bg-paper p-3 font-mono text-xs leading-relaxed text-foreground">
               {source ? builderCode(source) : ''}
             </pre>
+          </Card>
+          <Card
+            title="Cache warmer"
+            description="A background worker that refreshes popular entries before they expire"
+          >
+            {warmer ? (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                {[
+                  ['Runs every', formatMs(warmer.intervalMs)],
+                  ['Refreshes', `${formatMs(warmer.aheadMs)} before expiry`],
+                  ['Only if used', `at least ${warmer.minHits}× since stored`],
+                  ['Prefetched', warmer.prefetched.toLocaleString()],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-medium text-foreground tabular-nums">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-sm text-muted-foreground">Loading…</p>
+            )}
           </Card>
           <Card title="Why this order" bodyClassName="px-5 pb-5 pt-3">
             <ul className="space-y-3">

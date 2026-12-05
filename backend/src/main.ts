@@ -1,11 +1,14 @@
 import 'dotenv/config';
 import { buildApp } from './app';
+import { CacheWarmer } from './kit/CacheWarmer';
 import { SourceInfo } from './kit/CachedSource';
 import { systemClock as clock } from './kit/Clock';
 import { DataFetcher } from './kit/DataFetcher';
 import { ProxyChain } from './kit/ProxyChain';
 import { Query } from './kit/cache/cacheKey';
 import { EventBus } from './kit/events/EventBus';
+import { AuthService } from './modules/auth/AuthService';
+import { SupabaseAuthGateway } from './modules/auth/SupabaseAuthGateway';
 import { BenchmarkService } from './modules/benchmark/BenchmarkService';
 import { BookDetailsFetcher } from './modules/catalog/BookDetailsFetcher';
 import { CatalogSearchFetcher } from './modules/catalog/CatalogSearchFetcher';
@@ -39,8 +42,7 @@ async function main() {
       .metrics('origin')
       .rateLimit(20, 40)
       .cache({ ttlMs, staleWhileRevalidateMs: 60 * MINUTE_MS })
-      .metrics('edge')
-      .build();
+      .metrics('edge');
 
   const books = new SupabaseBookRepository(supabase);
   const libraryRepository = new SupabaseLibraryRepository(supabase);
@@ -48,28 +50,43 @@ async function main() {
     { name: 'catalog', label: 'Catalogue search', description: 'Books in Supabase, imported daily from Open Library' },
     new CatalogSearchFetcher(books),
     10 * MINUTE_MS
-  );
+  ).build();
   const details = slowSupabase(
     { name: 'book', label: 'Book details', description: 'One book from the Supabase catalogue' },
     new BookDetailsFetcher(books),
     60 * MINUTE_MS
-  );
+  ).build();
   const library = slowSupabase(
     { name: 'library', label: 'My library', description: 'Your reading list in Supabase' },
     new LibraryFetcher(libraryRepository),
     MINUTE_MS
-  );
+  )
+    .requireOwner('userId')
+    .build();
+  const warmer = new CacheWarmer([catalog, details, library], clock, {
+    intervalMs: 5_000,
+    aheadMs: 15_000,
+    minHits: 1,
+  });
 
   const history = new SupabaseHistoryRepository(supabase);
   const app = await buildApp({
+    auth: new AuthService(
+      new SupabaseAuthGateway(supabase, process.env.SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '')
+    ),
     bus,
     search: catalog.fetcher,
     books: details.fetcher,
     library: new LibraryService(libraryRepository, library),
-    sources: new SourcesService([catalog, details, library], (changes) => history.insertSettingsChanges(changes)),
+    sources: new SourcesService(
+      [catalog, details, library],
+      (changes) => history.insertSettingsChanges(changes),
+      warmer
+    ),
     benchmark: new BenchmarkService(catalog, (run) => history.insertBenchmarkRun(run), clock),
     history,
     corsOrigin: CORS_ORIGIN,
+    secureCookies: CORS_ORIGIN.startsWith('https://'),
     logger: true,
   });
 
@@ -92,6 +109,7 @@ async function main() {
   });
   setInterval(() => void Promise.all([eventRecorder.flush(), minuteMetrics.flush()]), HISTORY_FLUSH_MS).unref();
 
+  warmer.start();
   await app.listen({ port: PORT, host: '0.0.0.0' });
 }
 

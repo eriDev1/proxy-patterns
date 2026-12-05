@@ -8,6 +8,8 @@ const CALLS: Partial<Record<string, (layer: Layer) => string>> = {
   MetricsProxy: (layer) => `.metrics('${layer.label}')`,
   RateLimitProxy: (layer) =>
     `.rateLimit(${value(layer, 'requestsPerSecond')}, ${value(layer, 'burst')})`,
+  AccessProxy: (layer) =>
+    `.requireOwner('${layer.label.replace('owner: ', '')}')`,
   CacheProxy: (layer) =>
     `.cache({ ttlMs: ${value(layer, 'ttlMs')}, evictionPolicy: '${value(layer, 'evictionPolicy')}' })`,
 }

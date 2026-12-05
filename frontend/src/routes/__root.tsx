@@ -1,5 +1,12 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import {
+  HeadContent,
+  Scripts,
+  createRootRoute,
+  redirect,
+  useRouterState,
+} from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { readSignedInEmail } from '#/features/auth/session'
 import { EventStreamProvider } from '#/features/events/EventStreamProvider'
 import { AppShell } from '#/layout/AppShell'
 import { QueryProvider } from '#/layout/QueryProvider'
@@ -8,6 +15,15 @@ import { themeInitScript } from '#/layout/useTheme'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
+  beforeLoad: ({ location }) => {
+    const signedIn = Boolean(readSignedInEmail())
+    if (!signedIn && location.pathname !== '/login') {
+      throw redirect({ to: '/login' })
+    }
+    if (signedIn && location.pathname === '/login') {
+      throw redirect({ to: '/' })
+    }
+  },
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -41,12 +57,22 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <QueryProvider>
-          <EventStreamProvider>
-            <AppShell>{children}</AppShell>
-          </EventStreamProvider>
+          <Frame>{children}</Frame>
         </QueryProvider>
         <Scripts />
       </body>
     </html>
+  )
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+  if (pathname === '/login') return children
+  return (
+    <EventStreamProvider>
+      <AppShell>{children}</AppShell>
+    </EventStreamProvider>
   )
 }
