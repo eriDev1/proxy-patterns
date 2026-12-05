@@ -21,21 +21,24 @@ The student must explain every line of this project to a professor without notes
 
 1. If the user named a file, class, or route, locate it with Glob/Grep.
 2. If they named a concept ("TTL", "coalescing", "transparency", "invalidation"), map it to code using the table below and read those files.
-3. If nothing was named, default to the request path: `backend/src/main.ts` → `http/bookRoutes.ts` → `proxy/CacheProxy.ts` → `catalog/BookCatalogFetcher.ts`.
+3. If nothing was named, default to the request path: `backend/src/main.ts` → `sources/createSource.ts` → `proxy/MetricsProxy.ts` → `proxy/CacheProxy.ts` → `proxy/RateLimitProxy.ts` → `catalog/BookCatalogFetcher.ts`.
 
 | Concept | Files |
 |---|---|
 | Subject | `backend/src/proxy/IDataFetcher.ts` |
-| RealSubject | `backend/src/catalog/BookCatalogFetcher.ts`, `SimulatedLatency.ts`, `SupabaseBookRepository.ts` |
-| Proxy | `backend/src/proxy/CacheProxy.ts` |
-| Client | `backend/src/http/bookRoutes.ts` |
+| RealSubjects | `backend/src/catalog/BookCatalogFetcher.ts` (+ `SimulatedLatency.ts`), `backend/src/openlibrary/OpenLibraryFetcher.ts` |
+| Caching proxy | `backend/src/proxy/CacheProxy.ts` (TTL, stale-while-revalidate, coalescing, generation guard) |
+| Protection proxy | `backend/src/proxy/RateLimitProxy.ts`, `backend/src/proxy/rate-limit/TokenBucket.ts` |
+| Smart-reference proxy | `backend/src/proxy/MetricsProxy.ts`, `backend/src/proxy/metrics/LatencyRecorder.ts` |
+| Chain composition | `backend/src/sources/createSource.ts` |
 | Cache key | `backend/src/proxy/cacheKey.ts` |
-| TTL + LRU | `backend/src/proxy/store/InMemoryCacheStore.ts`, `backend/src/proxy/CacheSettings.ts` |
-| Hit/miss logging | `backend/src/proxy/events/*` (Observer) |
+| Eviction (Strategy) | `backend/src/proxy/eviction/*`, `backend/src/proxy/store/InMemoryCacheStore.ts` |
+| Logging / stats / SSE (Observer) | `backend/src/proxy/events/*`, `backend/src/http/eventRoutes.ts` |
 | Invalidation | `backend/src/catalog/CatalogEditor.ts` |
+| Benchmark | `backend/src/benchmark/*`, `backend/src/http/benchmarkRoutes.ts` |
 | Wiring | `backend/src/main.ts` |
-| Proof | `backend/test/proxy/CacheProxy.test.ts`, `backend/test/http/bookRoutes.test.ts` |
-| UI | `frontend/src/routes/index.tsx`, `frontend/src/features/cache/*` |
+| Proof | `backend/test/**` (59 tests) |
+| UI | `frontend/src/routes/*`, `frontend/src/features/*`, `frontend/src/layout/*` |
 
 > **STOP.** Read every file you will explain before saying anything about it. Do not work from memory: the code is the source of truth.
 

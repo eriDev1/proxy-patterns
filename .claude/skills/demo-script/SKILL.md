@@ -30,20 +30,23 @@ Poll `curl -s localhost:4000/health` until it returns `{"status":"ok"}`, for at 
 
 ## Step 2: Recommended demo settings
 
-Tell the user to set these on the Cache Lab before presenting: **TTL 15 s, latency 1500 ms, max entries 20**. Then click "Reset stats" and "Clear cache".
+Tell the user to open **Settings** before presenting:
+- Books: TTL 15 s, latency 1500 ms.
+- Open Library: leave the defaults.
+- Press "Reset stats" and "Clear cache" on both.
+
+Warm up Open Library once (search "design patterns") so its cover images are cached by the browser.
 
 ## Step 3: Print the script
 
 ```
-0:00–0:40  Problem: a slow data source (Supabase plus simulated latency). Show the request path card.
-0:40–1:30  Playground: search "tolkien" and press Fetch. ~1.5 s, MISS. Press Fetch again: a few ms, HIT.
-           Point at the chart: an orange bar, then a green one.
-1:30–2:15  Transparency: show IDataFetcher. GetAllBooksUseCase receives the proxy and cannot tell.
-2:15–3:00  TTL: wait for the entry's bar to drain in "Cached entries". Fetch again: EXPIRED, then MISS.
-3:00–3:40  Burst ×10 with an empty cache: 1 MISS and 9 COALESCED. One database call for ten users.
-3:40–4:20  Invalidation: add a book on the Catalogue page. The event log shows INVALIDATE and the next fetch is fresh.
-4:20–5:00  Design: proxy/ knows nothing about books (generic CacheProxy<TQuery, TResult>),
-           Observer for logs/stats/history, everything wired in main.ts. Show the test run: 20 green.
+0:00–0:40  Dashboard: the chain Client → Metrics → Cache → RateLimit → Metrics → Real. Light/dark, ⌘K palette.
+0:40–1:30  Cache Lab (books): Fetch "tolkien" gives about 1.5 s and MISS; Fetch again gives about 1 ms and HIT. Burst ×10 shows coalescing.
+1:30–2:10  Open Library: a real public API, a first search of 3–9 s, then about 1 ms. The same CacheProxy class: Open/Closed.
+2:10–2:50  Proxy Chain: the live counters per layer. "Rate limiting sits behind the cache, so hits never spend tokens."
+2:50–3:40  Benchmark → Compare both: about 5× faster on average, about 4.7× throughput, 90 fewer origin calls. Explain why p95 is similar.
+3:40–4:20  Settings: switch LRU → FIFO, set SWR 20 s. The Event stream shows STALE → REFRESH and which key EVICT removed.
+4:20–5:00  Code and tests: IDataFetcher, CacheProxy.fetch, createSource. Run npm test: 59 green.
 ```
 
 ## Step 4: Shutdown reminder

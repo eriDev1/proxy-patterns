@@ -1,7 +1,7 @@
 ---
 name: add-cached-source
-version: 1.0.0
-description: "Use when the student wants to put a second slow data source behind the existing CacheProxy, e.g. as a live Open/Closed demo at the defense. Adds a new RealSubject without modifying anything in backend/src/proxy. (proxy-patterns)"
+version: 2.0.0
+description: "Use when the student wants to put a third slow data source behind the existing proxy chain, e.g. as a live Open/Closed demo at the defense. Adds a RealSubject and registers it through createSource without modifying anything in backend/src/proxy. (proxy-patterns)"
 allowed-tools:
   - Bash
   - Read
@@ -17,39 +17,42 @@ triggers:
 
 # /add-cached-source: extend without modifying
 
-This skill proves the Open/Closed principle: a new cached source gets added **without touching** any file in `backend/src/proxy/`. If a step seems to require editing `CacheProxy.ts`, stop and tell the user why.
+This skill proves the Open/Closed principle. A new source gets the full chain (edge metrics → cache → rate limit → origin metrics) **without touching** any file in `backend/src/proxy/` or `backend/src/sources/`. If a step seems to need that, stop and explain why to the user.
 
 ## Step 0: Clarify
 
 Ask for the following, unless already given:
-- the namespace (lower-case, used as the cache key prefix, e.g. `authors`)
-- what the slow source returns, and from where (a Supabase query or a computed result)
-- the query type. It must be a flat object of string, number, boolean, or undefined values, as required by `CacheableQuery` in `backend/src/proxy/cacheKey.ts`.
+- the source name (lower-case, used as the cache key namespace)
+- what is slow and where it lives (a public API like `openlibrary/`, or a table like `catalog/`)
+- the query type. It must be a flat object of string, number, boolean or undefined values, as required by `CacheableQuery` in `backend/src/proxy/cacheKey.ts`.
 
 ## Step 1: Create the RealSubject
 
-Create a new feature folder, e.g. `backend/src/authors/`, mirroring `backend/src/catalog/`:
-- `AuthorQuery.ts` with the query and result types
-- `AuthorDirectoryFetcher.ts`, which `implements IDataFetcher<AuthorQuery, AuthorPage>`, takes `SimulatedLatency` plus its data source, and in `fetch()` awaits `latency.wait()` before reading
+Mirror `backend/src/openlibrary/`:
+- `<Name>Query.ts` with the query and result types
+- `<Name>Fetcher.ts` that `implements IDataFetcher<Query, Result>`, with its dependencies injected (for HTTP, take an `HttpGetJson` from `shared/httpGetJson.ts`)
 
-No comments. One class per file. `private readonly` constructor params.
+No comments. One class per file.
 
-## Step 2: Wire it in the composition root
+## Step 2: Register it in the composition root
 
-In `backend/src/main.ts`, build a second `new CacheProxy<AuthorQuery, AuthorPage>({ namespace: 'authors', realFetcher: …, store: new InMemoryCacheStore(settings), settings, clock, observers })`, then register a route in a new `backend/src/http/authorRoutes.ts` that depends only on `IDataFetcher`.
+In `backend/src/main.ts`:
+1. Call `const <name> = createSource<Query, Result>({ name, label, description, realFetcher: new <Name>Fetcher(...), cache: { ttlMs }, rateLimit: { requestsPerSecond, burst } }, infrastructure)`.
+2. Call `registry.register(<name>)`. The dashboard, Settings, Proxy Chain and event stream pick it up automatically.
+3. Add a route file in `backend/src/http/` that depends only on `IDataFetcher`.
 
 ## Step 3: Prove it
 
-1. Add `backend/test/authors/AuthorDirectoryFetcher.test.ts`, wrapping the fetcher in a `CacheProxy`, and assert that the second `fetch` does not call the source.
+1. Add `backend/test/<name>/<Name>Fetcher.test.ts` with a fake dependency, plus a `createSource` test asserting that the second fetch does not reach the fake.
 2. Run `cd backend && npm run typecheck && npm test`.
-3. Run `git diff --stat backend/src/proxy` and confirm it is **empty**. That empty diff is the Open/Closed evidence to show the professor.
+3. Run `git diff --stat backend/src/proxy backend/src/sources`, which should be **empty**. That is the Open/Closed evidence to show.
 
 ## Output
 
 ```
-Added cached source: <namespace>
+Added cached source: <name>
 New files: …
 Modified: backend/src/main.ts
-backend/src/proxy changes: none ✓
+proxy/ and sources/ changes: none ✓
 Tests: N passed
 ```

@@ -23,13 +23,15 @@ The real defense: each student answers **3 questions, max 7 points each (21 tota
 Read these files before asking anything. Questions must be answerable from the code, not from textbook trivia:
 
 - `backend/src/proxy/CacheProxy.ts`
+- `backend/src/proxy/RateLimitProxy.ts`
+- `backend/src/proxy/MetricsProxy.ts`
+- `backend/src/sources/createSource.ts`
+- `backend/src/proxy/eviction/LfuPolicy.ts`
 - `backend/src/proxy/store/InMemoryCacheStore.ts`
 - `backend/src/proxy/cacheKey.ts`
-- `backend/src/proxy/events/StatsCacheObserver.ts`
-- `backend/src/catalog/BookCatalogFetcher.ts`
-- `backend/src/catalog/SimulatedLatency.ts`
+- `backend/src/proxy/events/EventHistoryCacheObserver.ts`
 - `backend/src/catalog/CatalogEditor.ts`
-- `backend/src/http/bookRoutes.ts`
+- `backend/src/benchmark/BenchmarkRunner.ts`
 - `backend/src/main.ts`
 - `backend/test/proxy/CacheProxy.test.ts`
 
@@ -39,9 +41,9 @@ Choose one from each band and never repeat a question asked earlier in the conve
 
 | Band | Points focus | Examples |
 |---|---|---|
-| Concept | Proxy pattern theory | Proxy vs Decorator vs Adapter? What makes this proxy *transparent*? Which proxy kind is this (virtual, protection, caching, remote)? |
-| Code | This implementation | Walk through `fetch()` on a miss. Why is `inFlight` needed? What does `generation` protect against? How is the cache key built and why sorted? |
-| Trade-off | Judgement | Why does the latency live in the fetcher and not in the proxy? What if TTL is too long? Why not cache writes? What breaks with 2 server instances? Why are `findById` calls not cached? |
+| Concept | Proxy pattern theory | Proxy vs Decorator vs Adapter? What makes the chain *transparent*? Name the three proxy kinds in this project and what each controls. Why can proxies be nested? |
+| Code | This implementation | Walk through `CacheProxy.fetch()` for miss, hit, stale and coalesced. What does `generation` protect against? How does the token bucket refill? How does LFU pick a victim? How do events reach the browser? |
+| Trade-off | Judgement | Why is RateLimitProxy *behind* the cache? Why is p95 similar in the benchmark while the average is 5× better? When is stale-while-revalidate wrong to use? What breaks with 2 server instances? LRU vs LFU for a Zipf workload? |
 
 ## Step 2: Ask one at a time
 
