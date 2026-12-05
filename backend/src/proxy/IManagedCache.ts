@@ -1,7 +1,6 @@
-import { ICacheInvalidator } from '../domain/interfaces/ICacheInvalidator';
+import { ICacheInvalidator } from './ICacheInvalidator';
 
 export interface CacheEntrySummary {
-  source: string;
   key: string;
   storedAt: number;
   expiresAt: number;
@@ -9,6 +8,5 @@ export interface CacheEntrySummary {
 }
 
 export interface IManagedCache extends ICacheInvalidator {
-  readonly source: string;
   describeEntries(): CacheEntrySummary[];
 }

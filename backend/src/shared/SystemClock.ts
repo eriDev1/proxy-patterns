@@ -1,4 +1,4 @@
-import { IClock } from '../../domain/interfaces/IClock';
+import { IClock } from './IClock';
 
 export class SystemClock implements IClock {
   now(): number {

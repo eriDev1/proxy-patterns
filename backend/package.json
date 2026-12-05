@@ -1,12 +1,12 @@
 {
   "name": "caching-proxy-backend",
   "version": "1.0.0",
-  "description": "E-Library API with a Caching Proxy in front of a slow data fetcher",
-  "main": "dist/app.js",
+  "description": "Caching Proxy in front of a slow book catalogue",
+  "main": "dist/main.js",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/app.js",
-    "dev": "ts-node src/app.ts",
+    "start": "node dist/main.js",
+    "dev": "ts-node src/main.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

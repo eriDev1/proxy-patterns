@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCacheKey } from '../src/cache/cacheKey';
+import { buildCacheKey } from '../../src/proxy/cacheKey';
 
 interface Filter {
   page: number;

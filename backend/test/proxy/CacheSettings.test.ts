@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CacheSettings } from '../src/cache/CacheSettings';
+import { CacheSettings } from '../../src/proxy/CacheSettings';
 
 describe('CacheSettings', () => {
   it('falls back to defaults for missing values', () => {

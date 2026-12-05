@@ -1,15 +1,15 @@
-import { IDataFetcher } from '../domain/interfaces/IDataFetcher';
-import { IClock } from '../domain/interfaces/IClock';
-import { CacheEntry } from './CacheEntry';
+import { IClock } from '../shared/IClock';
 import { CacheSettings } from './CacheSettings';
-import { ICacheStore } from './ICacheStore';
+import { IDataFetcher } from './IDataFetcher';
 import { CacheEntrySummary, IManagedCache } from './IManagedCache';
 import { CacheableQuery, buildCacheKey } from './cacheKey';
 import { CacheEventType } from './events/CacheEvent';
 import { ICacheObserver } from './events/ICacheObserver';
+import { CacheEntry } from './store/CacheEntry';
+import { ICacheStore } from './store/ICacheStore';
 
 export interface CacheProxyDependencies<TQuery, TResult> {
-  source: string;
+  namespace: string;
   realFetcher: IDataFetcher<TQuery, TResult>;
   store: ICacheStore<TResult>;
   settings: CacheSettings;
@@ -20,7 +20,7 @@ export interface CacheProxyDependencies<TQuery, TResult> {
 export class CacheProxy<TQuery extends CacheableQuery<TQuery>, TResult>
   implements IDataFetcher<TQuery, TResult>, IManagedCache
 {
-  readonly source: string;
+  private readonly namespace: string;
   private readonly realFetcher: IDataFetcher<TQuery, TResult>;
   private readonly store: ICacheStore<TResult>;
   private readonly settings: CacheSettings;
@@ -30,7 +30,7 @@ export class CacheProxy<TQuery extends CacheableQuery<TQuery>, TResult>
   private generation = 0;
 
   constructor(dependencies: CacheProxyDependencies<TQuery, TResult>) {
-    this.source = dependencies.source;
+    this.namespace = dependencies.namespace;
     this.realFetcher = dependencies.realFetcher;
     this.store = dependencies.store;
     this.settings = dependencies.settings;
@@ -39,7 +39,7 @@ export class CacheProxy<TQuery extends CacheableQuery<TQuery>, TResult>
   }
 
   async fetch(query: TQuery): Promise<TResult> {
-    const key = buildCacheKey(this.source, query);
+    const key = buildCacheKey(this.namespace, query);
 
     const fresh = this.readFresh(key);
     if (fresh) {
@@ -61,7 +61,7 @@ export class CacheProxy<TQuery extends CacheableQuery<TQuery>, TResult>
     this.generation += 1;
     this.inFlight.clear();
     this.store.clear();
-    this.emit('INVALIDATE', `${this.source}:*`);
+    this.emit('INVALIDATE', `${this.namespace}:*`);
   }
 
   describeEntries(): CacheEntrySummary[] {
@@ -70,7 +70,6 @@ export class CacheProxy<TQuery extends CacheableQuery<TQuery>, TResult>
       .list()
       .filter((entry) => entry.expiresAt > now)
       .map((entry) => ({
-        source: this.source,
         key: entry.key,
         storedAt: entry.storedAt,
         expiresAt: entry.expiresAt,
@@ -131,7 +130,7 @@ export class CacheProxy<TQuery extends CacheableQuery<TQuery>, TResult>
   }
 
   private emit(type: CacheEventType, key: string, durationMs?: number): void {
-    const event = { type, source: this.source, key, at: this.clock.now(), durationMs };
+    const event = { type, key, at: this.clock.now(), durationMs };
     for (const observer of this.observers) {
       observer.notify(event);
     }

@@ -9,7 +9,6 @@ export type CacheEventType =
 
 export interface CacheEvent {
   type: CacheEventType;
-  source: string;
   key: string;
   at: number;
   durationMs?: number;

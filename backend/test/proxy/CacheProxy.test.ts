@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CacheProxy } from '../src/cache/CacheProxy';
-import { CacheSettings } from '../src/cache/CacheSettings';
-import { InMemoryCacheStore } from '../src/cache/InMemoryCacheStore';
-import { CountingFetcher, FakeClock, RecordingObserver, SearchQuery, SearchResult } from './fakes';
+import { CacheProxy } from '../../src/proxy/CacheProxy';
+import { CacheSettings } from '../../src/proxy/CacheSettings';
+import { InMemoryCacheStore } from '../../src/proxy/store/InMemoryCacheStore';
+import { CountingFetcher, FakeClock, RecordingObserver, SearchQuery, SearchResult } from '../fakes';
 
 describe('CacheProxy', () => {
   let clock: FakeClock;
@@ -17,7 +17,7 @@ describe('CacheProxy', () => {
     observer = new RecordingObserver();
     settings = new CacheSettings({ ttlMs: 5_000, maxEntries: 2 });
     proxy = new CacheProxy({
-      source: 'books',
+      namespace: 'books',
       realFetcher: fetcher,
       store: new InMemoryCacheStore<SearchResult>(settings),
       settings,

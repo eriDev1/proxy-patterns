@@ -1,4 +1,4 @@
-import { sleep } from '../../util/sleep';
+import { sleep } from '../shared/sleep';
 
 const DEFAULT_DELAY_MS = 1_500;
 const MAX_DELAY_MS = 10_000;

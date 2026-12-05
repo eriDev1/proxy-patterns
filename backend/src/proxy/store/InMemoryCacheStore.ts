@@ -1,5 +1,5 @@
 import { CacheEntry } from './CacheEntry';
-import { CacheSettings } from './CacheSettings';
+import { CacheSettings } from '../CacheSettings';
 import { ICacheStore } from './ICacheStore';
 
 export class InMemoryCacheStore<T> implements ICacheStore<T> {

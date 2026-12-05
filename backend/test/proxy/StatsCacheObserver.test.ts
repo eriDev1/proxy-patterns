@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { StatsCacheObserver } from '../src/cache/events/StatsCacheObserver';
+import { StatsCacheObserver } from '../../src/proxy/events/StatsCacheObserver';
 
 describe('StatsCacheObserver', () => {
   it('counts hits and coalesced requests as served without fetching', () => {
     const stats = new StatsCacheObserver();
-    const base = { source: 'books', key: 'books:', at: 0 };
+    const base = { key: 'books:', at: 0 };
 
     stats.notify({ ...base, type: 'MISS' });
     stats.notify({ ...base, type: 'STORE', durationMs: 1_500 });

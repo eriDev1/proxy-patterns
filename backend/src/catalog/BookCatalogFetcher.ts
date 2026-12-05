@@ -1,17 +1,16 @@
-import { IDataFetcher } from '../../domain/interfaces/IDataFetcher';
-import { BookFilter, IBookRepository } from '../../domain/interfaces/IBookRepository';
-import { PagedList } from '../../domain/PagedList';
-import { Book } from '../../domain/entities/Book';
+import { IDataFetcher } from '../proxy/IDataFetcher';
+import { BookPage, BookQuery } from './BookQuery';
+import { IBookRepository } from './IBookRepository';
 import { SimulatedLatency } from './SimulatedLatency';
 
-export class BookCatalogFetcher implements IDataFetcher<BookFilter, PagedList<Book>> {
+export class BookCatalogFetcher implements IDataFetcher<BookQuery, BookPage> {
   constructor(
-    private readonly bookRepository: IBookRepository,
+    private readonly repository: IBookRepository,
     private readonly latency: SimulatedLatency
   ) {}
 
-  async fetch(filter: BookFilter): Promise<PagedList<Book>> {
+  async fetch(query: BookQuery): Promise<BookPage> {
     await this.latency.wait();
-    return this.bookRepository.findAll(filter);
+    return this.repository.findPage(query);
   }
 }
