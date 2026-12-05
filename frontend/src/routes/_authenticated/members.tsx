@@ -6,8 +6,11 @@ import { Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import { api } from '#/lib/api'
 import { getRole, getSession } from '#/lib/auth'
 import { queryKeys } from '#/lib/queryKeys'
-import type { Member, MemberBorrowHistoryEntry } from '#/lib/types'
-import type { PaginatedResponse } from '#/types/api'
+import type {
+  Member,
+  MemberBorrowHistoryEntry,
+  PaginatedResponse,
+} from '#/lib/types'
 import { DataTable } from '#/components/DataTable'
 import { Modal } from '#/components/Modal'
 import { ConfirmDialog } from '#/components/ConfirmDialog'

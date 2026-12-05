@@ -4,13 +4,13 @@ import { CacheProxy } from './CacheProxy';
 import { CacheRegistry } from './CacheRegistry';
 import { CacheSettings } from './CacheSettings';
 import { InMemoryCacheStore } from './InMemoryCacheStore';
-import { CacheableQuery, QueryKeyStrategy } from './QueryKeyStrategy';
+import { CacheableQuery } from './cacheKey';
 import { ICacheObserver } from './events/ICacheObserver';
 
 export interface CacheInfrastructure {
   settings: CacheSettings;
   clock: IClock;
-  observer: ICacheObserver;
+  observers: readonly ICacheObserver[];
   registry: CacheRegistry;
 }
 
@@ -23,10 +23,9 @@ export function createCacheProxy<TQuery extends CacheableQuery<TQuery>, TResult>
     source,
     realFetcher,
     store: new InMemoryCacheStore<TResult>(infrastructure.settings),
-    keyStrategy: new QueryKeyStrategy<TQuery>(source),
     settings: infrastructure.settings,
     clock: infrastructure.clock,
-    observer: infrastructure.observer,
+    observers: infrastructure.observers,
   });
   infrastructure.registry.register(proxy);
   return proxy;

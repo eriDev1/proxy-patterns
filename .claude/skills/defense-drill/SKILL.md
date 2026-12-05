@@ -24,7 +24,8 @@ Read these files before asking anything. Questions must be answerable from the c
 
 - `backend/src/cache/CacheProxy.ts`
 - `backend/src/cache/InMemoryCacheStore.ts`
-- `backend/src/cache/QueryKeyStrategy.ts`
+- `backend/src/cache/cacheKey.ts`
+- `backend/src/infrastructure/fetchers/SimulatedLatency.ts`
 - `backend/src/cache/events/StatsCacheObserver.ts`
 - `backend/src/infrastructure/fetchers/BookCatalogFetcher.ts`
 - `backend/src/infrastructure/repositories/invalidating/InvalidatingBookRepository.ts`
@@ -39,7 +40,7 @@ Choose one from each band and never repeat a question asked earlier in the conve
 |---|---|---|
 | Concept | Proxy pattern theory | Proxy vs Decorator vs Adapter? What makes this proxy *transparent*? Which proxy kind is this (virtual, protection, caching, remote)? |
 | Code | This implementation | Walk through `fetch()` on a miss. Why is `inFlight` needed? What does `generation` protect against? How is the cache key built and why sorted? |
-| Trade-off | Judgement | What if TTL is too long? Why not cache writes? What breaks with 2 server instances? Why are `findById` calls not cached? |
+| Trade-off | Judgement | Why does the latency live in the fetcher and not in the proxy? What if TTL is too long? Why not cache writes? What breaks with 2 server instances? Why are `findById` calls not cached? |
 
 ## Step 2: Ask one at a time
 

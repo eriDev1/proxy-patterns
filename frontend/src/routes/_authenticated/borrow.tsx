@@ -7,8 +7,12 @@ import { api } from '#/lib/api'
 import { getRole, getSession } from '#/lib/auth'
 import { useSessionQuery } from '#/lib/sessionQuery'
 import { queryKeys } from '#/lib/queryKeys'
-import type { Book, BorrowRecord, MemberActiveBorrow } from '#/lib/types'
-import type { PaginatedResponse } from '#/types/api'
+import type {
+  Book,
+  BorrowRecord,
+  MemberActiveBorrow,
+  PaginatedResponse,
+} from '#/lib/types'
 import { DataTable } from '#/components/DataTable'
 
 import { PageHeader } from '#/components/ui/PageHeader'

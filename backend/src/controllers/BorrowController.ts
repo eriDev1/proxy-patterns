@@ -9,12 +9,12 @@ import { parsePagedQuery } from '../util/parsePagedQuery';
 
 export class BorrowController {
   constructor(
-    private borrowBookUseCase: BorrowBookUseCase,
-    private returnBookUseCase: ReturnBookUseCase,
-    private getAllBorrowsUseCase: GetAllBorrowsUseCase,
-    private getMyActiveBorrowsUseCase: GetMyActiveBorrowsUseCase,
-    private getMyBorrowHistoryUseCase: GetMyBorrowHistoryUseCase,
-    private getMemberLoanPeriodUseCase: GetMemberLoanPeriodUseCase
+    private readonly borrowBookUseCase: BorrowBookUseCase,
+    private readonly returnBookUseCase: ReturnBookUseCase,
+    private readonly getAllBorrowsUseCase: GetAllBorrowsUseCase,
+    private readonly getMyActiveBorrowsUseCase: GetMyActiveBorrowsUseCase,
+    private readonly getMyBorrowHistoryUseCase: GetMyBorrowHistoryUseCase,
+    private readonly getMemberLoanPeriodUseCase: GetMemberLoanPeriodUseCase
   ) {}
 
   async borrow(request: FastifyRequest, reply: FastifyReply) {

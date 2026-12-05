@@ -43,7 +43,7 @@ Tell the user to set these on the Cache Lab as staff before presenting: **TTL 15
 3:00–3:40  Burst ×10 with an empty cache: 1 MISS and 9 COALESCED. One database call for ten users.
 3:40–4:20  Invalidation: edit a book on the Books page. The event log shows INVALIDATE and the next fetch is fresh.
 4:20–5:00  Design: Observer (logs, stats, history), Decorator (invalidation), Open/Closed
-           (the members cache reuses the same CacheProxy). Show the test run: 13 green.
+           (the members cache reuses the same CacheProxy). Show the test run: 15 green.
 ```
 
 ## Step 4: Shutdown reminder

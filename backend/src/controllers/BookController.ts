@@ -13,10 +13,10 @@ interface BookBody {
 
 export class BookController {
   constructor(
-    private createBookUseCase: CreateBookUseCase,
-    private getAllBooksUseCase: GetAllBooksUseCase,
-    private updateBookUseCase: UpdateBookUseCase,
-    private deleteBookUseCase: DeleteBookUseCase
+    private readonly createBookUseCase: CreateBookUseCase,
+    private readonly getAllBooksUseCase: GetAllBooksUseCase,
+    private readonly updateBookUseCase: UpdateBookUseCase,
+    private readonly deleteBookUseCase: DeleteBookUseCase
   ) {}
 
   async create(request: FastifyRequest, reply: FastifyReply) {

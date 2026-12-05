@@ -1,3 +1,8 @@
+export interface PaginatedResponse<T> {
+  items: T[]
+  total: number
+}
+
 export type MemberType = 'standard' | 'student' | 'premium'
 
 export interface Book {
@@ -87,15 +92,11 @@ export interface CacheSettings {
   maxEntries: number
 }
 
+export type CacheEventCounts = Record<CacheEventType, number>
+
 export interface CacheStats {
-  hits: number
-  misses: number
-  coalesced: number
-  expired: number
-  evictions: number
-  invalidations: number
+  counts: CacheEventCounts
   hitRatio: number
-  avgHitMs: number
   avgMissMs: number
 }
 

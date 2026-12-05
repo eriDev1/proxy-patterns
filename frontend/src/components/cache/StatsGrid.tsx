@@ -8,7 +8,8 @@ interface StatsGridProps {
 }
 
 export function StatsGrid({ stats, entryCount }: StatsGridProps) {
-  const requests = stats ? stats.hits + stats.misses + stats.coalesced : 0
+  const counts = stats?.counts
+  const requests = counts ? counts.HIT + counts.MISS + counts.COALESCED : 0
 
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -20,34 +21,34 @@ export function StatsGrid({ stats, entryCount }: StatsGridProps) {
       />
       <StatCard
         label="Hits"
-        value={stats?.hits ?? '–'}
+        value={counts?.HIT ?? '–'}
         hint="served from memory"
         accent="bg-emerald-500"
       />
       <StatCard
         label="Misses"
-        value={stats?.misses ?? '–'}
+        value={counts?.MISS ?? '–'}
         hint="sent to the fetcher"
         accent="bg-amber-500"
       />
       <StatCard
         label="Coalesced"
-        value={stats?.coalesced ?? '–'}
+        value={counts?.COALESCED ?? '–'}
         hint="joined in-flight calls"
         accent="bg-violet-500"
       />
       <StatCard
         label="Avg. miss cost"
         value={stats ? formatMs(stats.avgMissMs) : '–'}
-        hint={stats ? `hit: ${formatMs(stats.avgHitMs)}` : undefined}
+        hint="what every hit saves"
         accent="bg-sky-500"
       />
       <StatCard
         label="Live entries"
         value={entryCount}
         hint={
-          stats
-            ? `${stats.expired} expired · ${stats.evictions} evicted`
+          counts
+            ? `${counts.EXPIRED} expired · ${counts.EVICT} evicted`
             : undefined
         }
         accent="bg-indigo-500"

@@ -34,11 +34,10 @@ import { StudentBorrowingStrategy } from './services/StudentBorrowingStrategy';
 import { PremiumBorrowingStrategy } from './services/PremiumBorrowingStrategy';
 import { MemberTypeBorrowingStrategyResolver } from './services/MemberTypeBorrowingStrategyResolver';
 
-import { CacheController } from './controllers/CacheController';
+import { CacheController, eventsQuerySchema, settingsBodySchema } from './controllers/CacheController';
 import { CacheRegistry } from './cache/CacheRegistry';
 import { CacheSettings } from './cache/CacheSettings';
 import { createCacheProxy } from './cache/createCacheProxy';
-import { CompositeCacheObserver } from './cache/events/CompositeCacheObserver';
 import { EventHistoryCacheObserver } from './cache/events/EventHistoryCacheObserver';
 import { LoggerCacheObserver } from './cache/events/LoggerCacheObserver';
 import { StatsCacheObserver } from './cache/events/StatsCacheObserver';
@@ -51,12 +50,17 @@ import { SystemClock } from './infrastructure/time/SystemClock';
 
 import { buildAuthMiddleware } from './middleware/authMiddleware';
 import { requireRole } from './middleware/requireRole';
+import { readNumber } from './util/readNumber';
 
 const fastify = Fastify({ logger: true, disableRequestLogging: true });
 
 const supabase = getSupabaseClient();
 
-const cacheSettings = CacheSettings.fromEnv(process.env);
+const cacheSettings = new CacheSettings({
+  ttlMs: readNumber(process.env.CACHE_TTL_MS),
+  maxEntries: readNumber(process.env.CACHE_MAX_ENTRIES),
+});
+const simulatedLatency = new SimulatedLatency(readNumber(process.env.SIMULATED_LATENCY_MS));
 const cacheStats = new StatsCacheObserver();
 const cacheHistory = new EventHistoryCacheObserver();
 const cacheRegistry = new CacheRegistry();
@@ -64,18 +68,13 @@ const cacheInfrastructure = {
   settings: cacheSettings,
   clock: new SystemClock(),
   registry: cacheRegistry,
-  observer: new CompositeCacheObserver([
-    new LoggerCacheObserver(fastify.log),
-    cacheStats,
-    cacheHistory,
-  ]),
+  observers: [new LoggerCacheObserver(fastify.log), cacheStats, cacheHistory],
 };
 
 const supabaseBookRepository = new BookRepository(supabase);
 const supabaseMemberRepository = new MemberRepository(supabase);
 const borrowRepository = new BorrowRepository(supabase);
 
-const simulatedLatency = new SimulatedLatency(cacheSettings);
 const bookCatalog = createCacheProxy(
   'books',
   new BookCatalogFetcher(supabaseBookRepository, simulatedLatency),
@@ -148,7 +147,13 @@ const borrowController = new BorrowController(
   getMemberLoanPeriodUseCase
 );
 const authController = new AuthController(authService);
-const cacheController = new CacheController(cacheRegistry, cacheSettings, cacheStats, cacheHistory);
+const cacheController = new CacheController(
+  cacheRegistry,
+  cacheSettings,
+  simulatedLatency,
+  cacheStats,
+  cacheHistory
+);
 
 const authMiddleware = buildAuthMiddleware(authService);
 const staffOnly = { preHandler: [authMiddleware, requireRole('staff')] };
@@ -188,9 +193,17 @@ const start = async () => {
   fastify.get('/borrows', staffOnly, (req, rep) => borrowController.report(req, rep));
 
   fastify.get('/cache', authOnly, (req, rep) => cacheController.overview(req, rep));
-  fastify.get('/cache/events', authOnly, (req, rep) => cacheController.events(req, rep));
+  fastify.get(
+    '/cache/events',
+    { ...authOnly, schema: { querystring: eventsQuerySchema } },
+    (req, rep) => cacheController.events(req, rep)
+  );
   fastify.get('/cache/entries', authOnly, (req, rep) => cacheController.entries(req, rep));
-  fastify.put('/cache/settings', staffOnly, (req, rep) => cacheController.updateSettings(req, rep));
+  fastify.put(
+    '/cache/settings',
+    { ...staffOnly, schema: { body: settingsBodySchema } },
+    (req, rep) => cacheController.updateSettings(req, rep)
+  );
   fastify.delete('/cache/stats', staffOnly, (req, rep) => cacheController.resetStats(req, rep));
   fastify.delete('/cache', staffOnly, (req, rep) => cacheController.clear(req, rep));
   fastify.delete('/cache/:source', staffOnly, (req, rep) => cacheController.clear(req, rep));

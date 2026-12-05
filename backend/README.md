@@ -80,7 +80,7 @@ src/
   cache/
     CacheProxy.ts                 Proxy: TTL check, coalescing, invalidation
     InMemoryCacheStore.ts         Map-based store with LRU eviction
-    QueryKeyStrategy.ts           stable key from sorted query fields
+    cacheKey.ts                   stable key from sorted query fields
     CacheSettings.ts              runtime TTL / latency / capacity
     CacheRegistry.ts              named caches for the dashboard
     createCacheProxy.ts           factory used by app.ts
@@ -98,8 +98,8 @@ test/                             vitest specs with a fake clock
 
 Patterns used:
 - **Proxy:** `CacheProxy`
-- **Observer and Composite:** cache events
+- **Observer:** cache events (logger, stats, history)
 - **Decorator:** invalidating repositories
-- **Strategy:** borrowing rules and cache keys
+- **Strategy:** borrowing rules per member type
 - **Factory:** `createCacheProxy`
 - **Dependency Injection:** everything is wired in `app.ts`

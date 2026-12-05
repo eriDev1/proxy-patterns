@@ -7,10 +7,4 @@ export abstract class BaseRepository<T> {
   ) {}
 
   abstract validate(item: T): boolean;
-
-  protected async getAll(): Promise<T[]> {
-    const { data, error } = await this.supabase.from(this.tableName).select('*');
-    if (error) throw new Error(error.message);
-    return (data as T[]) ?? [];
-  }
 }

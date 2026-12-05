@@ -1,13 +1,38 @@
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { CacheRegistry } from '../cache/CacheRegistry';
-import { CacheSettings, CacheSettingsValues } from '../cache/CacheSettings';
+import { CacheSettings } from '../cache/CacheSettings';
 import { EventHistoryCacheObserver } from '../cache/events/EventHistoryCacheObserver';
 import { StatsCacheObserver } from '../cache/events/StatsCacheObserver';
+import { SimulatedLatency } from '../infrastructure/fetchers/SimulatedLatency';
+
+interface SettingsBody {
+  ttlMs?: number;
+  maxEntries?: number;
+  latencyMs?: number;
+}
+
+export const settingsBodySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    ttlMs: { type: 'integer' },
+    maxEntries: { type: 'integer' },
+    latencyMs: { type: 'integer' },
+  },
+} as const;
+
+export const eventsQuerySchema = {
+  type: 'object',
+  properties: {
+    after: { type: 'integer', minimum: 0, default: 0 },
+  },
+} as const;
 
 export class CacheController {
   constructor(
     private readonly registry: CacheRegistry,
     private readonly settings: CacheSettings,
+    private readonly latency: SimulatedLatency,
     private readonly stats: StatsCacheObserver,
     private readonly history: EventHistoryCacheObserver
   ) {}
@@ -15,15 +40,14 @@ export class CacheController {
   async overview(_request: FastifyRequest, reply: FastifyReply) {
     reply.send({
       sources: this.registry.sources(),
-      settings: this.settings.snapshot(),
+      settings: this.currentSettings(),
       stats: this.stats.snapshot(),
     });
   }
 
   async events(request: FastifyRequest, reply: FastifyReply) {
-    const { after } = request.query as { after?: string };
-    const afterId = Number(after ?? 0);
-    reply.send(this.history.list(Number.isFinite(afterId) ? afterId : 0));
+    const { after } = request.query as { after: number };
+    reply.send(this.history.list(after));
   }
 
   async entries(_request: FastifyRequest, reply: FastifyReply) {
@@ -31,19 +55,19 @@ export class CacheController {
   }
 
   async updateSettings(request: FastifyRequest, reply: FastifyReply) {
-    const body = (request.body ?? {}) as Partial<CacheSettingsValues>;
-    const patch = this.pickNumbers(body);
-    reply.send(this.settings.update(patch));
+    const { latencyMs, ...cachePatch } = request.body as SettingsBody;
+    this.settings.update(cachePatch);
+    if (latencyMs !== undefined) {
+      this.latency.setDelay(latencyMs);
+    }
+    reply.send(this.currentSettings());
   }
 
   async clear(request: FastifyRequest, reply: FastifyReply) {
     const { source } = request.params as { source?: string };
     if (!source) {
       this.registry.invalidateAll();
-      reply.code(204).send();
-      return;
-    }
-    if (!this.registry.invalidate(source)) {
+    } else if (!this.registry.invalidate(source)) {
       reply.code(404).send({ error: `Unknown cache source: ${source}` });
       return;
     }
@@ -56,15 +80,7 @@ export class CacheController {
     reply.code(204).send();
   }
 
-  private pickNumbers(body: Partial<CacheSettingsValues>): Partial<CacheSettingsValues> {
-    const keys: (keyof CacheSettingsValues)[] = ['ttlMs', 'latencyMs', 'maxEntries'];
-    const patch: Partial<CacheSettingsValues> = {};
-    for (const key of keys) {
-      const value = body[key];
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        patch[key] = value;
-      }
-    }
-    return patch;
+  private currentSettings() {
+    return { ...this.settings.snapshot(), latencyMs: this.latency.delayMs };
   }
 }

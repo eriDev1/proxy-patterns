@@ -15,11 +15,11 @@ interface MemberBody {
 
 export class MemberController {
   constructor(
-    private createMemberUseCase: CreateMemberUseCase,
-    private getAllMembersUseCase: GetAllMembersUseCase,
-    private updateMemberUseCase: UpdateMemberUseCase,
-    private deleteMemberUseCase: DeleteMemberUseCase,
-    private getMemberBorrowHistoryUseCase: GetMemberBorrowHistoryUseCase
+    private readonly createMemberUseCase: CreateMemberUseCase,
+    private readonly getAllMembersUseCase: GetAllMembersUseCase,
+    private readonly updateMemberUseCase: UpdateMemberUseCase,
+    private readonly deleteMemberUseCase: DeleteMemberUseCase,
+    private readonly getMemberBorrowHistoryUseCase: GetMemberBorrowHistoryUseCase
   ) {}
 
   async create(request: FastifyRequest, reply: FastifyReply) {

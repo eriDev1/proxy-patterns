@@ -5,8 +5,7 @@ import { booksPath } from './booksPath'
 import { cacheApi } from './cacheApi'
 import { queryKeys } from './queryKeys'
 import { timed } from './timed'
-import type { Book, CacheEvent } from './types'
-import type { PaginatedResponse } from '#/types/api'
+import type { Book, CacheEvent, PaginatedResponse } from './types'
 
 export type PlaygroundOutcome = 'HIT' | 'MISS' | 'COALESCED'
 

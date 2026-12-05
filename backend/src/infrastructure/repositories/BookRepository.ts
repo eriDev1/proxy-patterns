@@ -81,12 +81,12 @@ export class BookRepository extends BaseRepository<Book> implements IBookReposit
     return { items, total };
   }
 
-  findById(id: string): Promise<Book | undefined>;
-  findById(id: string, title: string): Promise<Book | undefined>;
-  async findById(id: string, title?: string): Promise<Book | undefined> {
-    let q = this.supabase.from(this.tableName).select('*').eq('id', id);
-    if (title) q = q.eq('title', title);
-    const { data, error } = await q.maybeSingle();
+  async findById(id: string): Promise<Book | undefined> {
+    const { data, error } = await this.supabase
+      .from(this.tableName)
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
     if (error) throw new Error(error.message);
     return data ? toBook(data as BookRow) : undefined;
   }

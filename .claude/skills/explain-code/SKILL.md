@@ -28,9 +28,9 @@ The student must explain every line of this project to a professor without notes
 | Subject | `backend/src/domain/interfaces/IDataFetcher.ts` |
 | RealSubject | `backend/src/infrastructure/fetchers/BookCatalogFetcher.ts`, `MemberDirectoryFetcher.ts`, `SimulatedLatency.ts` |
 | Proxy | `backend/src/cache/CacheProxy.ts` |
-| Cache key | `backend/src/cache/QueryKeyStrategy.ts` |
+| Cache key | `backend/src/cache/cacheKey.ts` |
 | TTL + LRU | `backend/src/cache/InMemoryCacheStore.ts`, `CacheSettings.ts` |
-| Hit/miss logging | `backend/src/cache/events/*` (Observer + Composite) |
+| Hit/miss logging | `backend/src/cache/events/*` (Observer) |
 | Invalidation | `backend/src/infrastructure/repositories/invalidating/*` (Decorator) |
 | Wiring | `backend/src/app.ts`, `backend/src/cache/createCacheProxy.ts` |
 | Proof | `backend/test/CacheProxy.test.ts` |
@@ -43,7 +43,7 @@ The student must explain every line of this project to a professor without notes
 Write each layer as its own short section:
 
 1. **One sentence.** What the file is for, in plain words a non-programmer would follow.
-2. **Pattern role.** Which role it plays (Subject / RealSubject / Proxy / Observer / Composite / Decorator / Strategy / Factory / Composition Root) and which SOLID principle it demonstrates. Name the principle only if the code actually shows it.
+2. **Pattern role.** Which role it plays (Subject / RealSubject / Proxy / Observer / Decorator / Strategy / Factory / Composition Root) and which SOLID principle it demonstrates. Name the principle only if the code actually shows it.
 3. **Line by line.** Walk through each method in execution order. Cite `path:line`. For each branch, say *why* it exists, e.g. "the generation check stops a slow response that started before an invalidation from writing stale data back".
 
 ## Step 2: Anticipate the professor

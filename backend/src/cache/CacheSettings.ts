@@ -1,56 +1,25 @@
 export interface CacheSettingsValues {
   ttlMs: number;
-  latencyMs: number;
   maxEntries: number;
 }
 
-interface Range {
-  min: number;
-  max: number;
-}
+const DEFAULTS: CacheSettingsValues = { ttlMs: 30_000, maxEntries: 50 };
+const TTL_RANGE = { min: 1_000, max: 600_000 };
+const MAX_ENTRIES_RANGE = { min: 1, max: 1_000 };
 
-const LIMITS: Record<keyof CacheSettingsValues, Range> = {
-  ttlMs: { min: 1_000, max: 600_000 },
-  latencyMs: { min: 0, max: 10_000 },
-  maxEntries: { min: 1, max: 1_000 },
-};
-
-const DEFAULTS: CacheSettingsValues = {
-  ttlMs: 30_000,
-  latencyMs: 1_500,
-  maxEntries: 50,
-};
-
-function clamp(value: number, range: Range): number {
+function clamp(value: number, range: { min: number; max: number }): number {
   return Math.min(range.max, Math.max(range.min, Math.round(value)));
-}
-
-function readNumber(raw: string | undefined, fallback: number): number {
-  const parsed = Number(raw);
-  return raw !== undefined && Number.isFinite(parsed) ? parsed : fallback;
 }
 
 export class CacheSettings {
   private values: CacheSettingsValues;
 
-  constructor(initial: CacheSettingsValues = DEFAULTS) {
-    this.values = CacheSettings.normalize(initial);
-  }
-
-  static fromEnv(env: NodeJS.ProcessEnv): CacheSettings {
-    return new CacheSettings({
-      ttlMs: readNumber(env.CACHE_TTL_MS, DEFAULTS.ttlMs),
-      latencyMs: readNumber(env.SIMULATED_LATENCY_MS, DEFAULTS.latencyMs),
-      maxEntries: readNumber(env.CACHE_MAX_ENTRIES, DEFAULTS.maxEntries),
-    });
+  constructor(initial: Partial<CacheSettingsValues> = {}) {
+    this.values = CacheSettings.merge(DEFAULTS, initial);
   }
 
   get ttlMs(): number {
     return this.values.ttlMs;
-  }
-
-  get latencyMs(): number {
-    return this.values.latencyMs;
   }
 
   get maxEntries(): number {
@@ -61,16 +30,17 @@ export class CacheSettings {
     return { ...this.values };
   }
 
-  update(patch: Partial<CacheSettingsValues>): CacheSettingsValues {
-    this.values = CacheSettings.normalize({ ...this.values, ...patch });
-    return this.snapshot();
+  update(patch: Partial<CacheSettingsValues>): void {
+    this.values = CacheSettings.merge(this.values, patch);
   }
 
-  private static normalize(values: CacheSettingsValues): CacheSettingsValues {
+  private static merge(
+    base: CacheSettingsValues,
+    patch: Partial<CacheSettingsValues>
+  ): CacheSettingsValues {
     return {
-      ttlMs: clamp(values.ttlMs, LIMITS.ttlMs),
-      latencyMs: clamp(values.latencyMs, LIMITS.latencyMs),
-      maxEntries: clamp(values.maxEntries, LIMITS.maxEntries),
+      ttlMs: clamp(patch.ttlMs ?? base.ttlMs, TTL_RANGE),
+      maxEntries: clamp(patch.maxEntries ?? base.maxEntries, MAX_ENTRIES_RANGE),
     };
   }
 }
