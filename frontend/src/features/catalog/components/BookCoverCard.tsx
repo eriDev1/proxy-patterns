@@ -1,10 +1,12 @@
 import { Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Plus } from 'lucide-react'
 import { StatusIcon } from '#/features/library/components/StatusIcon'
 import { STATUS_COLORS } from '#/features/library/components/StatusControl'
 import { STATUS_LABELS } from '#/features/library/types'
 import type { LibraryBook } from '#/features/library/types'
 import { Button } from '#/ui/Button'
+import { bookQuery } from '../queries'
 import type { Book } from '../types'
 
 interface BookCoverCardProps {
@@ -21,8 +23,14 @@ export function BookCoverCard({
   onAdd,
 }: BookCoverCardProps) {
   const { workId } = book
+  const queryClient = useQueryClient()
+  const prefetch = () => void queryClient.prefetchQuery(bookQuery(workId))
   return (
-    <div className="group flex flex-col overflow-hidden rounded-lg border border-line bg-card transition-colors hover:border-line-secondary">
+    <div
+      onMouseEnter={prefetch}
+      onFocus={prefetch}
+      className="group flex flex-col overflow-hidden rounded-lg border border-line bg-card transition-colors hover:border-line-secondary"
+    >
       <Link to="/book/$workId" params={{ workId }} className="block">
         <div className="grid aspect-[2/3] place-items-center overflow-hidden bg-paper">
           {book.coverUrl ? (

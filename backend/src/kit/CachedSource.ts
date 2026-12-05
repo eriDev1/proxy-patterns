@@ -1,6 +1,6 @@
 import { DataFetcher } from './DataFetcher';
 import { FetcherProxy, LayerDescription, Settings } from './FetcherProxy';
-import { Warmable } from './CacheWarmer';
+import { Warmable } from './workers/CacheWarmer';
 import { Query } from './cache/cacheKey';
 import { CacheEntrySummary, CacheProxy } from './proxies/CacheProxy';
 
@@ -55,6 +55,10 @@ export class CachedSource<TQuery extends Query<TQuery>, TResult> implements Mana
 
   invalidate(match?: Partial<TQuery>): void {
     this.cache()?.invalidate(match);
+  }
+
+  put(query: TQuery, value: TResult): void {
+    this.cache()?.put(query, value);
   }
 
   refreshExpiring(withinMs: number, minHits: number): number {

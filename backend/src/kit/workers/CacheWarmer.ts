@@ -1,4 +1,4 @@
-import { Clock } from './Clock';
+import { Clock } from '../Clock';
 
 export interface Warmable {
   readonly name: string;

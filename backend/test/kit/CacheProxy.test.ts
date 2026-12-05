@@ -85,6 +85,17 @@ describe('CacheProxy', () => {
     expect(setup.count('HIT')).toBe(2);
   });
 
+  it('writes a value through to the cache and ignores an older in-flight load', async () => {
+    fetcher.hold();
+    const pending = proxy.fetch({ search: 'tolkien' });
+    proxy.put({ search: 'tolkien' }, { search: 'tolkien', call: 99 });
+    fetcher.open();
+    await pending;
+
+    expect((await proxy.fetch({ search: 'tolkien' })).call).toBe(99);
+    expect(setup.count('HIT')).toBe(1);
+  });
+
   it('propagates errors without caching them', async () => {
     fetcher.failNext = true;
 

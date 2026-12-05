@@ -11,7 +11,7 @@ const ana = 'ana';
 const ben = 'ben';
 
 function setup() {
-  const { context } = testContext('library');
+  const { context, types } = testContext('library');
   const repository = new InMemoryLibrary();
   const library = new ProxyChain(
     { name: 'library', label: 'Library', description: '' },
@@ -23,12 +23,12 @@ function setup() {
     .requireOwner('userId')
     .build();
   const service = new LibraryService(repository, library);
-  return { repository, service, library };
+  return { repository, service, library, types };
 }
 
 describe('LibraryService', () => {
-  it('reads through the cache and invalidates only that user after a write', async () => {
-    const { service, repository } = setup();
+  it('writes the fresh list into the cache for that user only, so the next read is a hit', async () => {
+    const { service, repository, types } = setup();
     await service.list(ana);
     await service.list(ben);
     await service.add(ana, hobbit.workId);
@@ -36,6 +36,7 @@ describe('LibraryService', () => {
     const benBooks = await service.list(ben);
 
     expect(repository.listCalls).toBe(3);
+    expect(types().filter((type) => type === 'HIT')).toHaveLength(2);
     expect(anaBooks.map((book) => book.title)).toEqual(['The Hobbit']);
     expect(benBooks).toEqual([]);
   });

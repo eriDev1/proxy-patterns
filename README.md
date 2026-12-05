@@ -42,7 +42,7 @@ Run the tests with `cd backend && npm test`.
 |---|---|
 | The proxy pattern (reusable, no app code) | `backend/src/kit/` |
 | The caching proxy itself | `backend/src/kit/proxies/CacheProxy.ts` |
-| The cache warmer (background worker) | `backend/src/kit/CacheWarmer.ts` |
+| The cache warmer (background worker) | `backend/src/kit/workers/CacheWarmer.ts` |
 | Login and the Bearer check | `backend/src/modules/auth/` |
 | How the chains are built | `backend/src/main.ts` |
 | Features (routes → service → repository) | `backend/src/modules/` |

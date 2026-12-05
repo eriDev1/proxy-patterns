@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { buildApp } from './app';
-import { CacheWarmer } from './kit/CacheWarmer';
+import { CacheWarmer } from './kit/workers/CacheWarmer';
 import { SourceInfo } from './kit/CachedSource';
 import { systemClock as clock } from './kit/Clock';
 import { DataFetcher } from './kit/DataFetcher';

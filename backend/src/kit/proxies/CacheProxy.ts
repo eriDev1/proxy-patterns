@@ -67,6 +67,11 @@ export class CacheProxy<TQuery extends Query<TQuery>, TResult> extends FetcherPr
     this.emit('INVALIDATE', this.keyOf(match as TQuery).replace(/:$/, ':*'));
   }
 
+  put(query: TQuery, value: TResult): void {
+    this.generation += 1;
+    this.save(this.keyOf(query), query, value, this.context.clock.now());
+  }
+
   refreshExpiring(withinMs: number, minHits: number): number {
     const deadline = this.context.clock.now() + withinMs;
     const due = this.store

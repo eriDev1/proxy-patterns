@@ -22,12 +22,13 @@ export class LibraryService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    this.changed(userId, (await this.repository.remove(userId, id)) || undefined);
+    await this.changed(userId, (await this.repository.remove(userId, id)) || undefined);
   }
 
-  private changed<T>(userId: string, value: T | undefined): T {
+  private async changed<T>(userId: string, value: T | undefined): Promise<T> {
     if (value === undefined) throw new HttpError(404, 'Book not found');
     this.library.invalidate({ userId });
+    this.library.put({ userId }, await this.repository.list({ userId }));
     return value;
   }
 }

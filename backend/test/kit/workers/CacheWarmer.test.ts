@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CacheWarmer, Warmable } from '../../src/kit/CacheWarmer';
-import { FakeClock } from '../fakes';
+import { CacheWarmer, Warmable } from '../../../src/kit/workers/CacheWarmer';
+import { FakeClock } from '../../fakes';
 
 class FakeSource implements Warmable {
   readonly calls: [number, number][] = [];

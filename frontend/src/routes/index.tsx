@@ -57,7 +57,7 @@ function DiscoverPage() {
   }
 
   function addToList(book: Book) {
-    add.mutate(book.workId)
+    add.mutate(book)
   }
 
   const measured = results.data
@@ -146,7 +146,7 @@ function DiscoverPage() {
                 key={book.workId}
                 book={book}
                 entry={library.byWorkId.get(book.workId)}
-                adding={add.isPending && add.variables === book.workId}
+                adding={add.isPending && add.variables.workId === book.workId}
                 onAdd={addToList}
               />
             ))}

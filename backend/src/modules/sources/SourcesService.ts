@@ -1,5 +1,5 @@
 import { ManagedSource, SourceDescription } from '../../kit/CachedSource';
-import { WarmerStatus } from '../../kit/CacheWarmer';
+import { WarmerStatus } from '../../kit/workers/CacheWarmer';
 import { Settings } from '../../kit/FetcherProxy';
 import { CacheEntrySummary } from '../../kit/proxies/CacheProxy';
 import { HttpError } from '../../shared/HttpError';
