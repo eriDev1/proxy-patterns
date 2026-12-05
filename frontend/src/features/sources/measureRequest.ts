@@ -37,8 +37,8 @@ export async function measureRequest<T>(
   source: SourceName,
   task: () => Promise<T>,
 ): Promise<MeasuredRequest<T>> {
-  const [latest] = await sourcesApi.events({ source, limit: 1 })
-  const afterId = latest?.id ?? 0
+  const latest = await sourcesApi.events({ source, limit: 1 })
+  const afterId = latest.at(0)?.id ?? 0
   const { result, elapsedMs } = await timed(task)
   const events = await sourcesApi.events({ after: afterId, source })
   return { result, elapsedMs, outcomes: countOutcomes(events) }

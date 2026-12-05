@@ -13,12 +13,12 @@ export const Route = createFileRoute('/chain')({
 })
 
 const COMPOSITION = [
-  'const origin  = new MetricsProxy(realFetcher, originMetrics, clock)',
-  'const limited = new RateLimitProxy({ inner: origin, bucket, ... })',
-  'const cache   = new CacheProxy({ realFetcher: limited, store, ... })',
-  'const edge    = new MetricsProxy(cache, edgeMetrics, clock)',
+  'origin  = new MetricsProxy(realFetcher)',
+  'limited = new RateLimitProxy(origin)',
+  'cache   = new CacheProxy(limited)',
+  'edge    = new MetricsProxy(cache)',
   '',
-  'registerBookRoutes(app, { catalog: edge, editor })',
+  'routes use edge as IDataFetcher',
 ]
 
 const REASONS = [

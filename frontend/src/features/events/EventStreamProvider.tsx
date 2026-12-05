@@ -66,9 +66,13 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
       scheduleRefresh()
     })
 
+    const closeStream = () => stream.close()
+    window.addEventListener('pagehide', closeStream)
+
     return () => {
       closed = true
       window.clearTimeout(refreshTimer.current)
+      window.removeEventListener('pagehide', closeStream)
       stream.close()
     }
   }, [queryClient])

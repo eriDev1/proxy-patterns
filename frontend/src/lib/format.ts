@@ -1,6 +1,7 @@
 export function formatMs(ms: number): string {
   if (ms < 1) return `${ms.toFixed(2)} ms`
   if (ms < 1000) return `${Math.round(ms)} ms`
+  if (ms % 1000 === 0) return `${ms / 1000} s`
   return `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`
 }
 

@@ -56,7 +56,10 @@ function DashboardPage() {
   const { events } = useEventStream()
   const perSecond = useEventsPerSecond(events)
   const list = sources.data ?? []
-  const summary = totals(list)
+  const summary = sources.data ? totals(list) : undefined
+  const show = (
+    value: (current: ReturnType<typeof totals>) => string | number,
+  ) => (summary ? value(summary) : '–')
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -71,31 +74,33 @@ function DashboardPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <StatCard
             label="Requests"
-            value={summary.requests.toLocaleString()}
+            value={show((current) => current.requests.toLocaleString())}
             hint="through every proxy chain"
             dotClassName="bg-primary"
           />
           <StatCard
             label="Hit ratio"
-            value={formatPercent(summary.hitRatio)}
+            value={show((current) => formatPercent(current.hitRatio))}
             hint="hits + stale + coalesced"
             dotClassName="bg-hit"
           />
           <StatCard
             label="Upstream calls saved"
-            value={summary.saved.toLocaleString()}
+            value={show((current) => current.saved.toLocaleString())}
             hint="edge calls − origin calls"
             dotClassName="bg-coalesced"
           />
           <StatCard
             label="Avg response"
-            value={formatMs(summary.edgeAvg)}
-            hint={`origin avg ${formatMs(summary.originAvg)}`}
+            value={show((current) => formatMs(current.edgeAvg))}
+            hint={
+              summary ? `origin avg ${formatMs(summary.originAvg)}` : undefined
+            }
             dotClassName="bg-stale"
           />
           <StatCard
             label="Throttled"
-            value={summary.throttled}
+            value={show((current) => current.throttled)}
             hint="rejected by RateLimitProxy"
             dotClassName="bg-danger"
           />
@@ -160,7 +165,7 @@ function DashboardPage() {
                   ].map((heading) => (
                     <th
                       key={heading}
-                      className="h-10 px-4 text-[13px] font-medium text-muted-foreground"
+                      className="h-10 px-4 text-[13px] font-medium whitespace-nowrap text-muted-foreground"
                     >
                       {heading}
                     </th>
@@ -171,7 +176,7 @@ function DashboardPage() {
                 {list.map((source) => (
                   <tr
                     key={source.name}
-                    className="border-t border-line hover:bg-paper"
+                    className="border-t border-line whitespace-nowrap hover:bg-paper"
                   >
                     <td className="px-4 py-2.5">
                       <div className="font-medium text-foreground">

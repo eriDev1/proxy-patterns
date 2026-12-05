@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Play, Scale } from 'lucide-react'
 import { ResultCard } from '#/features/benchmark/ResultCard'
 import { benchmarkApi } from '#/features/benchmark/api'
@@ -30,9 +30,25 @@ const DISTRIBUTIONS = [
 
 type Results = Partial<Record<BenchmarkMode, BenchmarkResult>>
 
+const RESULTS_KEY = ['benchmark', 'results'] as const
+const STORAGE_KEY = 'benchmark-results'
+
+function readStoredResults(): Results {
+  try {
+    return JSON.parse(
+      window.sessionStorage.getItem(STORAGE_KEY) ?? '{}',
+    ) as Results
+  } catch {
+    return {}
+  }
+}
+
 function ratio(a: number, b: number): string {
   if (a <= 0 || b <= 0) return '–'
-  return `${(b / a).toFixed(1)}×`
+  const value = b / a
+  return value >= 100
+    ? `${Math.round(value).toLocaleString()}×`
+    : `${value.toFixed(1)}×`
 }
 
 function BenchmarkPage() {
@@ -43,7 +59,17 @@ function BenchmarkPage() {
     distribution: 'zipf',
     seed: 42,
   })
-  const [results, setResults] = useState<Results>({})
+  const queryClient = useQueryClient()
+  const { data: results = {} } = useQuery<Results>({
+    queryKey: RESULTS_KEY,
+    queryFn: readStoredResults,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
+  const setResults = (update: (current: Results) => Results) =>
+    queryClient.setQueryData<Results>(RESULTS_KEY, (current) =>
+      update(current ?? {}),
+    )
   const [runningMode, setRunningMode] = useState<BenchmarkMode | null>(null)
 
   const update = (patch: Partial<BenchmarkConfig>) =>
@@ -154,12 +180,12 @@ function BenchmarkPage() {
               <dl className="grid grid-cols-2 gap-4">
                 {[
                   [
-                    'Faster at p95',
-                    ratio(proxy.latency.p95Ms, direct.latency.p95Ms),
+                    'Faster on average',
+                    ratio(proxy.latency.avgMs, direct.latency.avgMs),
                   ],
                   [
-                    'Faster overall',
-                    ratio(proxy.durationMs, direct.durationMs),
+                    'Faster at the median',
+                    ratio(proxy.latency.p50Ms, direct.latency.p50Ms),
                   ],
                   [
                     'Throughput gain',
