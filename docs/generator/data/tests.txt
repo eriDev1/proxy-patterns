@@ -1,0 +1,29 @@
+
+ RUN  v3.2.7 /Users/erindavdiu/projects/proxy-patterns/backend
+
+ ✓ test/proxy/StatsCacheObserver.test.ts > StatsCacheObserver > counts hits and coalesced requests as served without fetching 1ms
+ ✓ test/proxy/CacheSettings.test.ts > CacheSettings > falls back to defaults for missing values 1ms
+ ✓ test/proxy/CacheSettings.test.ts > CacheSettings > clamps values into a safe range 0ms
+ ✓ test/catalog/CatalogEditor.test.ts > CatalogEditor > invalidates the cache after adding a book 1ms
+ ✓ test/catalog/CatalogEditor.test.ts > CatalogEditor > leaves the cache alone when nothing was removed 0ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > returns exactly what the real fetcher returns 1ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > calls the real fetcher on a miss and serves the cache on the next call 0ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > keeps separate entries for different query keys 0ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > expires entries once the TTL has passed 0ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > shares a single in-flight request between concurrent callers 0ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > drops every entry when invalidated 0ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > does not store a response that started before an invalidation 0ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > evicts the least recently used entry when the store is full 0ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > propagates errors without caching them 1ms
+ ✓ test/proxy/CacheProxy.test.ts > CacheProxy > applies a TTL change to entries stored afterwards 0ms
+ ✓ test/proxy/cacheKey.test.ts > buildCacheKey > builds the same key regardless of property order 8ms
+ ✓ test/proxy/cacheKey.test.ts > buildCacheKey > ignores empty and undefined values 0ms
+ ✓ test/http/bookRoutes.test.ts > book routes behind the CacheProxy > serves the same response from the cache without touching the repository 76ms
+ ✓ test/http/bookRoutes.test.ts > book routes behind the CacheProxy > shows a new book immediately after it is added 9ms
+ ✓ test/http/bookRoutes.test.ts > book routes behind the CacheProxy > rejects an invalid book with 400 8ms
+
+ Test Files  6 passed (6)
+      Tests  20 passed (20)
+   Start at  15:46:13
+   Duration  456ms (transform 385ms, setup 0ms, collect 516ms, tests 111ms, environment 1ms, prepare 325ms)
+

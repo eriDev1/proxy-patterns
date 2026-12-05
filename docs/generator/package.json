@@ -1,0 +1,13 @@
+{
+  "name": "caching-proxy-docs",
+  "private": true,
+  "scripts": {
+    "diagrams": "node render-diagrams.js",
+    "screenshots": "node capture-screenshots.js",
+    "docx": "node generate.js"
+  },
+  "dependencies": {
+    "docx": "^9.5.1",
+    "puppeteer-core": "^24.0.0"
+  }
+}

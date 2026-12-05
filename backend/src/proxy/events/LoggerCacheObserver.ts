@@ -7,6 +7,9 @@ export class LoggerCacheObserver implements ICacheObserver {
 
   notify(event: CacheEvent): void {
     const duration = event.durationMs === undefined ? '' : ` (${event.durationMs.toFixed(1)} ms)`;
-    this.logger.info({ cache: event.type, key: event.key }, `cache ${event.type} ${event.key}${duration}`);
+    this.logger.info(
+      { cache: event.type, source: event.source, key: event.key },
+      `cache ${event.type} ${event.key}${duration}`
+    );
   }
 }

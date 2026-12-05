@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CacheProxy } from '../../src/proxy/CacheProxy';
 import { CacheSettings } from '../../src/proxy/CacheSettings';
 import { InMemoryCacheStore } from '../../src/proxy/store/InMemoryCacheStore';
+import { LruPolicy } from '../../src/proxy/eviction/LruPolicy';
 import { CountingFetcher, FakeClock, RecordingObserver, SearchQuery, SearchResult } from '../fakes';
 
 describe('CacheProxy', () => {
@@ -19,7 +20,7 @@ describe('CacheProxy', () => {
     proxy = new CacheProxy({
       namespace: 'books',
       realFetcher: fetcher,
-      store: new InMemoryCacheStore<SearchResult>(settings),
+      store: new InMemoryCacheStore<SearchResult>(settings, new LruPolicy()),
       settings,
       clock,
       observers: [observer],

@@ -8,6 +8,7 @@ import { registerBookRoutes } from '../../src/http/bookRoutes';
 import { CacheProxy } from '../../src/proxy/CacheProxy';
 import { CacheSettings } from '../../src/proxy/CacheSettings';
 import { InMemoryCacheStore } from '../../src/proxy/store/InMemoryCacheStore';
+import { LruPolicy } from '../../src/proxy/eviction/LruPolicy';
 import { FakeClock, InMemoryBookRepository } from '../fakes';
 
 describe('book routes behind the CacheProxy', () => {
@@ -23,7 +24,7 @@ describe('book routes behind the CacheProxy', () => {
     const catalog = new CacheProxy<BookQuery, BookPage>({
       namespace: 'books',
       realFetcher: new BookCatalogFetcher(repository, latency),
-      store: new InMemoryCacheStore(settings),
+      store: new InMemoryCacheStore(settings, new LruPolicy()),
       settings,
       clock: new FakeClock(),
       observers: [],

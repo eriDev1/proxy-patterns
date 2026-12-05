@@ -1,0 +1,37 @@
+15:46:22.848 cache INVALIDATE books:*
+15:46:22.861 cache MISS books:page=1&pageSize=10&search=patterns
+15:46:24.735 cache STORE books:page=1&pageSize=10&search=patterns (1873.8 ms)
+15:46:24.756 cache HIT books:page=1&pageSize=10&search=patterns
+15:46:24.770 cache HIT books:page=1&pageSize=10&search=patterns
+15:46:24.782 cache MISS books:page=1&pageSize=10&search=tolkien
+15:46:26.387 cache STORE books:page=1&pageSize=10&search=tolkien (1605.5 ms)
+15:46:26.409 cache HIT books:page=1&pageSize=10&search=tolkien
+15:46:26.421 cache HIT books:page=1&pageSize=10&search=tolkien
+15:46:26.431 cache MISS books:page=1&pageSize=10&search=orwell
+15:46:28.034 cache STORE books:page=1&pageSize=10&search=orwell (1602.7 ms)
+15:46:28.046 cache HIT books:page=1&pageSize=10&search=orwell
+15:46:28.057 cache HIT books:page=1&pageSize=10&search=orwell
+15:46:28.064 cache MISS books:page=1&pageSize=10&search=austen
+15:46:29.664 cache STORE books:page=1&pageSize=10&search=austen (1599.3 ms)
+15:46:29.683 cache HIT books:page=1&pageSize=10&search=austen
+15:46:29.697 cache HIT books:page=1&pageSize=10&search=austen
+15:46:29.709 cache MISS books:page=1&pageSize=10&search=dostoevsky
+15:46:31.318 cache STORE books:page=1&pageSize=10&search=dostoevsky (1608.6 ms)
+15:46:31.337 cache HIT books:page=1&pageSize=10&search=dostoevsky
+15:46:31.351 cache HIT books:page=1&pageSize=10&search=dostoevsky
+15:46:31.411 cache MISS books:page=1&pageSize=10&search=huxley
+15:46:31.411 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:31.412 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:31.413 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:31.413 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:31.414 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:31.414 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:31.414 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:31.414 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:31.414 cache COALESCED books:page=1&pageSize=10&search=huxley
+15:46:33.111 cache STORE books:page=1&pageSize=10&search=huxley (1699.8 ms)
+15:46:33.203 cache MISS books:page=1&pageSize=10&search=shelley
+15:46:34.805 cache STORE books:page=1&pageSize=10&search=shelley (1601.3 ms)
+15:46:38.338 cache EXPIRED books:page=1&pageSize=10&search=shelley
+15:46:38.338 cache MISS books:page=1&pageSize=10&search=shelley
+15:46:40.064 cache STORE books:page=1&pageSize=10&search=shelley (1725.6 ms)

@@ -5,24 +5,38 @@ export interface RecordedCacheEvent extends CacheEvent {
   id: number;
 }
 
+export type CacheEventListener = (event: RecordedCacheEvent) => void;
+
 export class EventHistoryCacheObserver implements ICacheObserver {
   private events: RecordedCacheEvent[] = [];
+  private readonly listeners = new Set<CacheEventListener>();
   private nextId = 1;
 
-  constructor(private readonly capacity = 100) {}
+  constructor(private readonly capacity = 500) {}
 
   notify(event: CacheEvent): void {
-    this.events.push({ ...event, id: this.nextId++ });
+    const recorded = { ...event, id: this.nextId++ };
+    this.events.push(recorded);
     if (this.events.length > this.capacity) {
       this.events.shift();
     }
+    for (const listener of this.listeners) {
+      listener(recorded);
+    }
   }
 
-  list(afterId = 0): RecordedCacheEvent[] {
-    return this.events.filter((event) => event.id > afterId).reverse();
+  list(afterId = 0, source?: string): RecordedCacheEvent[] {
+    return this.events
+      .filter((event) => event.id > afterId && (!source || event.source === source))
+      .reverse();
   }
 
-  reset(): void {
-    this.events = [];
+  subscribe(listener: CacheEventListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  reset(source?: string): void {
+    this.events = source ? this.events.filter((event) => event.source !== source) : [];
   }
 }
